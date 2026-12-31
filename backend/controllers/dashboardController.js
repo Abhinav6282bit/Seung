@@ -14,21 +14,19 @@ export const getAdminDashboard = asyncHandler(async (_req, res) => {
   const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday));
   const weekEnd = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + 6, 23, 59, 59, 999));
 
-  const [totalStudents, activeStudents, inactiveStudents, totalInstructors, todayPresent, todayTotal, monthlyAgg, pendingAgg, upcomingExams, upcomingCompetitions, currentMonthFeePayments, recentActivities, todayBatches, beltLevels, beltAgg, feeTrend, attTrend, growthAgg, overdueCount, dailyWorkoutPlans] = await Promise.all([
-    Student.countDocuments(), Student.countDocuments({ status: 'active' }), Student.countDocuments({ status: { $ne: 'active' } }), Instructor.countDocuments({ status: 'active' }),
-    Attendance.countDocuments({ sessionDate: todayUtc, status: { $in: ['present', 'late'] } }), Attendance.countDocuments({ sessionDate: todayUtc }),
-    Payment.aggregate([{ $match: { paymentStatus: 'confirmed', paymentDate: { $gte: monthStart } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+  const [studentCountsAgg, totalInstructors, pendingAgg, upcomingExams, currentMonthFeePayments, recentActivities, feeTrend, attWeekAgg, dailyWorkoutPlans] = await Promise.all([
+    Student.aggregate([
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    Instructor.countDocuments({ status: 'active' }),
     FeeRecord.aggregate([{ $match: { paymentStatus: { $in: ['pending', 'partial', 'overdue'] } } }, { $group: { _id: null, total: { $sum: '$amountDue' }, count: { $sum: 1 } } }]),
-    BeltExamination.find({ status: 'scheduled', examinationDate: { $gte: todayUtc } }).sort({ examinationDate: 1 }).limit(5),
-    Competition.find({ status: { $in: ['upcoming', 'ongoing'] }, date: { $gte: todayUtc } }).sort({ date: 1 }).limit(5),
+    BeltExamination.find({ status: 'scheduled', examinationDate: { $gte: todayUtc } }).sort({ examinationDate: 1 }).limit(5).lean(),
     FeeRecord.find({ feeMonth: currentMonth, amountPaid: { $gt: 0 } })
       .populate('studentId', 'serialNumber studentId personalDetails.fullName')
       .sort({ updatedAt: -1 })
-      .limit(20),
-    AuditLog.find().populate('actorId', 'name role').sort({ createdAt: -1 }).limit(8),
-    Batch.find({ status: 'active', trainingDays: todayDayName }).populate({ path: 'instructorId', populate: { path: 'userId', select: 'name' } }),
-    BeltLevel.find().sort({ order: 1 }),
-    Student.aggregate([{ $match: { status: 'active', currentBeltId: { $ne: null } } }, { $group: { _id: '$currentBeltId', count: { $sum: 1 } } }]),
+      .limit(20)
+      .lean(),
+    AuditLog.find().populate('actorId', 'name role').sort({ createdAt: -1 }).limit(8).lean(),
     Payment.aggregate([{ $match: { paymentStatus: 'confirmed', paymentDate: { $gte: sixMonthsAgo } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$paymentDate' } }, amount: { $sum: '$amount' } } }, { $sort: { _id: 1 } }]),
     Attendance.aggregate([
       { $match: { sessionDate: { $gte: weekStart, $lte: weekEnd } } },
@@ -42,11 +40,22 @@ export const getAdminDashboard = asyncHandler(async (_req, res) => {
       },
       { $sort: { _id: 1 } },
     ]),
-    Student.aggregate([{ $match: { joiningDate: { $gte: sixMonthsAgo } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$joiningDate' } }, joined: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
-    FeeRecord.countDocuments({ paymentStatus: 'overdue' }),
-    WorkoutPlan.find({ planDate: todayUtc }).populate('createdBy', 'name role').sort({ createdAt: -1 }).limit(6),
+    WorkoutPlan.find({ planDate: todayUtc }).populate('createdBy', 'name role').sort({ createdAt: -1 }).limit(6).lean(),
   ]);
-  const monthlyCollectionTotal = currentMonthFeePayments.reduce((sum, f) => sum + (f.amountPaid || 0), 0) || (monthlyAgg[0]?.total || 0);
+  let totalStudents = 0;
+  let activeStudents = 0;
+  let inactiveStudents = 0;
+  for (const row of studentCountsAgg) {
+    totalStudents += row.count;
+    if (row._id === 'active') activeStudents += row.count;
+    else inactiveStudents += row.count;
+  }
+  const todayKey = todayUtc.toISOString().slice(0, 10);
+  const attMap = new Map(attWeekAgg.map((d) => [d._id, d]));
+  const todayAtt = attMap.get(todayKey);
+  const todayPresent = todayAtt?.present || 0;
+  const todayTotal = todayAtt?.total || 0;
+  const monthlyCollectionTotal = currentMonthFeePayments.reduce((sum, f) => sum + (f.amountPaid || 0), 0);
   const recentPayments = currentMonthFeePayments.map((f) => ({
     _id: f._id,
     studentId: f.studentId,
@@ -56,8 +65,6 @@ export const getAdminDashboard = asyncHandler(async (_req, res) => {
     feeMonth: f.feeMonth,
     updatedAt: f.updatedAt,
   }));
-  const beltMap = new Map(beltAgg.map((b) => [String(b._id), b.count]));
-  const attMap = new Map(attTrend.map((d) => [d._id, d]));
   const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const weeklyAttendance = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate() + i));
@@ -87,15 +94,11 @@ export const getAdminDashboard = asyncHandler(async (_req, res) => {
       monthlyCollection: feeTrend.map((d) => ({ month: d._id, amount: d.amount })),
       attendanceTrends: weeklyAttendance,
       weeklyAttendance,
-      studentGrowth: growthAgg.map((d) => ({ month: d._id, joined: d.joined })),
-      beltDistribution: beltLevels.map((b) => ({ name: b.name, count: beltMap.get(String(b._id)) || 0 })),
+      studentGrowth: [],
+      beltDistribution: [],
     },
-    upcomingExams, upcomingCompetitions, recentPayments, dailyWorkoutPlans, recentActivities, todayBatches,
-    pendingTasks: [
-      { label: 'Overdue Fee Records', count: overdueCount, link: '/admin/fees?status=overdue' },
-      { label: 'Pending Fee Invoices', count: pendingAgg[0]?.count || 0, link: '/admin/fees?status=pending' },
-      { label: 'Scheduled Belt Examinations', count: upcomingExams.length, link: '/admin/belts' },
-    ],
+    upcomingExams, upcomingCompetitions: [], recentPayments, dailyWorkoutPlans, recentActivities, todayBatches: [],
+    pendingTasks: [],
   });
 });
 
