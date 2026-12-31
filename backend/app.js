@@ -28,8 +28,11 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  const allowedOrigins = env.FRONTEND_URL.split(',').map((o) => o.trim()).filter(Boolean);
-  app.use(cors({ origin(origin, cb) { return (!origin || allowedOrigins.includes(origin) || !env.IS_PROD) ? cb(null, true) : cb(new Error('CORS blocked')); }, credentials: true }));
+  const allowedOrigins = [
+    ...env.FRONTEND_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+    'https://seungtaekwondo.vercel.app',
+  ];
+  app.use(cors({ origin(origin, cb) { return (!origin || allowedOrigins.includes(origin.replace(/\/+$/, '')) || !env.IS_PROD) ? cb(null, true) : cb(new Error('CORS blocked')); }, credentials: true }));
   if (!env.IS_PROD) app.use(morgan('dev'));
   app.use(express.json({ limit: '2mb', verify(req, _res, buf) { if (req.originalUrl?.includes('/api/payments/razorpay/webhook')) req.rawBody = buf.toString('utf8'); } }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
