@@ -28,6 +28,9 @@ export const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash +refreshTokenHash');
   if (!user || !(await user.comparePassword(password))) throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   if (user.accountStatus !== 'active') throw new AppError('Account is inactive or suspended.', 403, 'ACCOUNT_INACTIVE');
+  if (/^\$2[ab]\$12\$/.test(user.passwordHash || '')) {
+    user.passwordHash = await User.hashPassword(password);
+  }
   const accessToken = signAccessToken(user), refreshToken = signRefreshToken(user);
   user.refreshTokenHash = hashToken(refreshToken); user.lastLogin = new Date();
   const [, profile] = await Promise.all([user.save(), buildUserProfilePayload(user)]);
