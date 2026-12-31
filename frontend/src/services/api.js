@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const isValidHttpUrl = /^https?:\/\/[^<>\s]+$/i.test(rawBaseUrl);
+const baseURL = isValidHttpUrl
+  ? rawBaseUrl.replace(/\/+$/, '')
+  : (import.meta.env.PROD ? 'https://seung-hxw9.onrender.com/api' : '/api');
 
 let inMemoryAccessToken = null;
 export function setAccessToken(token) {
