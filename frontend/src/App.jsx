@@ -7,6 +7,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { PublicLayout } from './layouts/PublicLayout';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { PWAInstallBanner, PWAUpdateBanner } from './components/common/PWAInstallBanner';
 
 import { HomePage } from './pages/public/HomePage';
 import { AboutPage, ContactPage, GalleryPage, InstructorsPage as PublicInstructorsPage, ProgramsPage, TimetablePage } from './pages/public/PublicPages';
@@ -109,6 +110,8 @@ export function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <PWAUpdateBanner />
+            <PWAInstallBanner />
           </AuthProvider>
         </AcademyProvider>
       </ToastProvider>

@@ -6,9 +6,16 @@ import './styles/index.css';
 
 const updateSW = registerSW({
   onNeedRefresh() {
-    if (window.confirm('A new version of SEUNG Taekwondo Academy is available. Reload now?')) updateSW(true);
+    window.__seungUpdateSW = updateSW;
+    window.dispatchEvent(new CustomEvent('seung-sw-update'));
   },
-  onOfflineReady() { console.log('SEUNG Taekwondo Academy PWA ready for offline launch.'); },
+  onOfflineReady() {
+    console.log('SEUNG Taekwondo Academy PWA ready for offline launch.');
+  },
 });
 
-ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
