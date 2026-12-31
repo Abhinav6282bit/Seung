@@ -1,0 +1,260 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ClipboardCheck, Award, Plus, CheckCircle2, CalendarRange, Check, X } from 'lucide-react';
+import { api, getErrorMessage } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
+import { formatDate, todayIsoDate } from '../../utils/formatters';
+import { BeltBadge } from '../../components/common/BeltBadge';
+import { EmptyState, LoadingState, Modal, PageHeader, StatusBadge } from '../../components/common/CommonUI';
+
+export function AttendancePage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [sessionDate, setSessionDate] = useState(todayIsoDate());
+  const [roster, setRoster] = useState([]);
+  const [marks, setMarks] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  const viewAttendancePath = user?.role === 'admin' ? '/admin/view-attendance' : '/instructor/view-attendance';
+
+  const loadRoster = async () => {
+    setLoading(true);
+    try {
+      const students = (await api.get('/attendance/roster', { params: { sessionDate } })).data.data?.students || [];
+      setRoster(students);
+      setMarks(Object.fromEntries(students.map((s) => {
+        const existingStatus = s.existingAttendance?.status;
+        return [s._id, existingStatus === 'absent' ? 'absent' : 'present'];
+      })));
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadRoster(); }, [sessionDate]);
+
+  const unsavedCount = roster.filter((s) => !s.existingAttendance).length;
+  const savedCount = roster.length - unsavedCount;
+  const presentCount = roster.filter((s) => {
+    const st = s.existingAttendance ? s.existingAttendance.status : marks[s._id];
+    return st === 'present' || st === 'late';
+  }).length;
+  const absentCount = roster.filter((s) => {
+    const st = s.existingAttendance ? s.existingAttendance.status : marks[s._id];
+    return st === 'absent';
+  }).length;
+
+  const save = async () => {
+    const records = roster
+      .filter((s) => !s.existingAttendance)
+      .map((s) => ({ studentId: s._id, status: marks[s._id] === 'absent' ? 'absent' : 'present', remarks: '' }));
+    if (!records.length) return toast.info('All students are already saved for this date. Click Present / Absent on any row to update.');
+    setSaving(true);
+    try {
+      await api.post('/attendance', { batchId: null, sessionDate, records });
+      toast.success(`Attendance saved for ${records.length} student(s).`);
+      loadRoster();
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggle = async (student, targetStatus) => {
+    const existing = student.existingAttendance;
+    if (!existing) {
+      setMarks((p) => ({ ...p, [student._id]: targetStatus }));
+      return;
+    }
+    const normalizedCurrent = existing.status === 'absent' ? 'absent' : 'present';
+    if (normalizedCurrent === targetStatus) return;
+    setUpdatingId(student._id);
+    try {
+      await api.put(`/attendance/${existing._id}`, {
+        status: targetStatus,
+        reason: targetStatus === 'present' ? 'Updated on arrival (late)' : 'Updated to absent',
+      });
+      setRoster((prev) => prev.map((row) => (
+        row._id === student._id
+          ? { ...row, existingAttendance: { ...row.existingAttendance, status: targetStatus } }
+          : row
+      )));
+      toast.success(`${student.personalDetails?.fullName} updated to ${targetStatus}.`);
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const markAllPresentUnsaved = () => {
+    setMarks((prev) => {
+      const next = { ...prev };
+      roster.forEach((s) => {
+        if (!s.existingAttendance) next[s._id] = 'present';
+      });
+      return next;
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Mark Attendance"
+        description="Daily attendance with Present / Absent only. Click any student's status anytime on the same day to update if they arrive late."
+        actions={
+          <Link to={viewAttendancePath} className="btn-secondary">
+            <CalendarRange className="h-4 w-4" /> View Attendance
+          </Link>
+        }
+      />
+
+      <div className="card flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="label">Training Date</label>
+            <input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} className="input w-48" />
+          </div>
+          {unsavedCount > 0 && (
+            <button type="button" onClick={markAllPresentUnsaved} className="btn-secondary">
+              <Check className="h-4 w-4" /> Mark All Present
+            </button>
+          )}
+          <button type="button" onClick={save} disabled={saving || unsavedCount === 0} className="btn-primary">
+            <ClipboardCheck className="h-4 w-4" />
+            {saving ? 'Saving...' : unsavedCount > 0 ? `Save Attendance (${unsavedCount})` : 'All Saved'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span className="badge bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+            Present: {presentCount}
+          </span>
+          <span className="badge bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">
+            Absent: {absentCount}
+          </span>
+          <span className="badge bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+            Saved: {savedCount} / {roster.length}
+          </span>
+        </div>
+      </div>
+
+      {loading ? (
+        <LoadingState />
+      ) : roster.length === 0 ? (
+        <EmptyState icon={ClipboardCheck} title="No active students found" />
+      ) : (
+        <div className="table-wrap">
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className="table-th w-24">Att No</th>
+                <th className="table-th">Student</th>
+                <th className="table-th">Belt</th>
+                <th className="table-th">Status</th>
+                <th className="table-th text-right">Record</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roster.map((s, idx) => {
+                const ex = s.existingAttendance;
+                const currentStatus = ex ? (ex.status === 'absent' ? 'absent' : 'present') : (marks[s._id] === 'absent' ? 'absent' : 'present');
+                const isUpdating = updatingId === s._id;
+                return (
+                  <tr key={s._id}>
+                    <td className="table-td">
+                      <span className="inline-flex h-8 min-w-[2.25rem] items-center justify-center rounded-lg bg-brand-black px-2 font-mono text-xs font-bold text-brand-gold">
+                        #{s.serialNumber ?? idx + 1}
+                      </span>
+                    </td>
+                    <td className="table-td font-semibold">{s.personalDetails?.fullName}</td>
+                    <td className="table-td"><BeltBadge belt={s.currentBeltId} /></td>
+                    <td className="table-td">
+                      <div className="inline-flex gap-2">
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => handleToggle(s, 'present')}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
+                            currentStatus === 'present'
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                              : 'border-neutral-300 text-neutral-600 hover:border-emerald-500 hover:text-emerald-600 dark:border-neutral-700 dark:text-neutral-300'
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" /> Present
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => handleToggle(s, 'absent')}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
+                            currentStatus === 'absent'
+                              ? 'border-brand-red bg-brand-red text-white shadow-sm'
+                              : 'border-neutral-300 text-neutral-600 hover:border-brand-red hover:text-brand-red dark:border-neutral-700 dark:text-neutral-300'
+                          }`}
+                        >
+                          <X className="h-3.5 w-3.5" /> Absent
+                        </button>
+                      </div>
+                    </td>
+                    <td className="table-td text-right text-xs">
+                      {isUpdating ? (
+                        <span className="text-neutral-400">Updating...</span>
+                      ) : ex ? (
+                        <span className="badge bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Saved</span>
+                      ) : (
+                        <span className="badge bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">Not saved</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function BeltsAndExamsPage() {
+  const { user } = useAuth(); const isAdmin = user?.role === 'admin'; const toast = useToast();
+  const [belts, setBelts] = useState([]); const [exams, setExams] = useState([]); const [students, setStudents] = useState([]);
+  const [open, setOpen] = useState(false); const [form, setForm] = useState({ examinationName: '', examinationDate: todayIsoDate(), examiner: '', studentIds: [] });
+  const load = () => Promise.all([api.get('/belts'), api.get('/belt-examinations'), api.get('/students', { params: { limit: 100 } })]).then(([b, e, s]) => { setBelts(b.data.data || []); setExams(e.data.data || []); setStudents(s.data.data || []); }).catch(() => {});
+  useEffect(() => { load(); }, []);
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Belts & Examinations" actions={isAdmin && <><button onClick={async () => { await api.post('/belts/seed-defaults'); toast.success('11 default belts ready.'); load(); }} className="btn-secondary">Init 11 Belts</button><button onClick={() => setOpen(true)} className="btn-primary"><Plus className="h-4 w-4" /> Schedule Exam</button></>} />
+      <div className="card"><h3 className="font-display text-lg font-bold uppercase mb-3">Belt Levels ({belts.length})</h3><div className="flex flex-wrap gap-2">{belts.map((b) => <BeltBadge key={b._id} belt={b} />)}</div></div>
+      {exams.length === 0 ? <EmptyState icon={Award} title="No exams scheduled" /> : exams.map((exam) => (
+        <div key={exam._id} className="card space-y-3">
+          <div className="flex justify-between items-start"><div><h4 className="font-display text-lg font-bold">{exam.examinationName}</h4><p className="text-xs text-neutral-500">{formatDate(exam.examinationDate)}</p></div><div className="flex items-center gap-2"><StatusBadge status={exam.status} />{isAdmin && <button onClick={async () => { if (window.confirm('Delete this examination?')) { await api.delete(`/belt-examinations/${exam._id}`); load(); } }} className="btn-secondary py-1 px-2 text-xs text-brand-red">Delete</button>}</div></div>
+          <div className="table-wrap"><table className="w-full"><thead><tr><th className="table-th">Student</th><th className="table-th">Target</th><th className="table-th">Result</th>{isAdmin && <th className="table-th text-right">Action</th>}</tr></thead><tbody>
+            {(exam.results || []).map((r) => (
+              <tr key={r.studentId?._id}><td className="table-td font-semibold">{r.studentId?.personalDetails?.fullName}</td><td className="table-td"><BeltBadge belt={r.targetBeltId} /></td><td className="table-td"><StatusBadge status={r.result} /> {r.promotionConfirmed && <span className="badge bg-amber-100 text-amber-800 ml-1">Promoted</span>}</td>
+                {isAdmin && <td className="table-td text-right"><div className="inline-flex gap-1"><button onClick={async () => { await api.put(`/belt-examinations/${exam._id}/results`, { results: [{ studentId: r.studentId._id, result: 'passed' }] }); load(); }} className="btn-secondary py-1 px-2 text-xs text-emerald-700">Pass</button>{r.result === 'passed' && !r.promotionConfirmed && <button onClick={async () => { await api.put(`/belt-examinations/${exam._id}/results`, { results: [{ studentId: r.studentId._id, result: 'passed', confirmPromotion: true }] }); toast.success('Promoted!'); load(); }} className="btn-gold py-1 px-2 text-xs"><CheckCircle2 className="h-3.5 w-3.5" /> Promote</button>}</div></td>}
+              </tr>
+            ))}
+          </tbody></table></div>
+        </div>
+      ))}
+      <Modal open={open} onClose={() => setOpen(false)} title="Schedule Examination">
+        <form onSubmit={async (e) => { e.preventDefault(); await api.post('/belt-examinations', form); setOpen(false); load(); }} className="space-y-3">
+          <input required className="input" placeholder="Exam Name" value={form.examinationName} onChange={(e) => setForm({ ...form, examinationName: e.target.value })} />
+          <input required type="date" className="input" value={form.examinationDate} onChange={(e) => setForm({ ...form, examinationDate: e.target.value })} />
+          <div className="max-h-40 overflow-y-auto border rounded-lg p-3 space-y-1">{students.map((s) => <label key={s._id} className="flex gap-2 text-sm"><input type="checkbox" checked={form.studentIds.includes(s._id)} onChange={() => setForm((p) => ({ ...p, studentIds: p.studentIds.includes(s._id) ? p.studentIds.filter((i) => i !== s._id) : [...p.studentIds, s._id] }))} className="accent-brand-red" />{s.personalDetails?.fullName}</label>)}</div>
+          <button type="submit" className="btn-primary w-full">Schedule</button>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+
+export { PracticeProgressPage } from './PracticeProgressPage.jsx';

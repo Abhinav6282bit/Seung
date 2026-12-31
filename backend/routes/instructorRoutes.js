@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import * as instructorCtrl from '../controllers/instructorController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { uploadImage } from '../middleware/upload.js';
+import { createInstructorSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.post('/', authorize(ROLES.ADMIN), validate(createInstructorSchema), instructorCtrl.createInstructor);
+router.get('/', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), instructorCtrl.listInstructors);
+router.get('/:id', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), instructorCtrl.getInstructorById);
+router.put('/:id', authorize(ROLES.ADMIN), instructorCtrl.updateInstructor);
+router.patch('/:id/status', authorize(ROLES.ADMIN), instructorCtrl.updateInstructorStatus);
+router.post('/:id/photo', authorize(ROLES.ADMIN), uploadImage.single('photo'), instructorCtrl.uploadInstructorPhoto);
+router.delete('/:id', authorize(ROLES.ADMIN), instructorCtrl.deleteInstructor);
+export default router;

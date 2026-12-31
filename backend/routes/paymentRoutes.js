@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as paymentCtrl from '../controllers/paymentController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { recordPaymentSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.post('/razorpay/webhook', paymentCtrl.handleRazorpayWebhook);
+router.use(authenticate);
+router.post('/', authorize(ROLES.ADMIN), validate(recordPaymentSchema), paymentCtrl.recordManualPayment);
+router.get('/', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), paymentCtrl.listPayments);
+router.post('/razorpay/order', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), paymentCtrl.createRazorpayOrder);
+router.post('/razorpay/verify', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), paymentCtrl.verifyRazorpayPayment);
+router.get('/:id/receipt', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), paymentCtrl.downloadReceipt);
+export default router;

@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as feeCtrl from '../controllers/feeController.js';
+import { authenticate, authorize, requireStudentAccess } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { createFeeSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.get('/sheet', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), feeCtrl.getFeesSheet);
+router.put('/sheet/cell', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), feeCtrl.upsertFeeSheetCell);
+router.post('/', authorize(ROLES.ADMIN), validate(createFeeSchema), feeCtrl.createFeeRecord);
+router.get('/', authorize(ROLES.ADMIN), feeCtrl.listFeeRecords);
+router.get('/student/:studentId', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), requireStudentAccess('studentId'), feeCtrl.getStudentFees);
+router.put('/:id', authorize(ROLES.ADMIN), feeCtrl.updateFeeRecord);
+export default router;

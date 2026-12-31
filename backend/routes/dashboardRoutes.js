@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as dashCtrl from '../controllers/dashboardController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.get('/admin', authorize(ROLES.ADMIN), dashCtrl.getAdminDashboard);
+router.get('/instructor', authorize(ROLES.INSTRUCTOR), dashCtrl.getInstructorDashboard);
+router.get('/student', authorize(ROLES.STUDENT), dashCtrl.getStudentDashboard);
+router.get('/parent', authorize(ROLES.PARENT), dashCtrl.getParentDashboard);
+export default router;

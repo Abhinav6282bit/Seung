@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#101010"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="#D4AF37" stroke-width="10"/>
+  <path d="M128 164 L384 164 L344 218 L168 218 Z" fill="#C62828"/>
+  <text x="256" y="318" font-family="Oswald, Arial, sans-serif" font-weight="700" font-size="112" fill="#FFFFFF" text-anchor="middle" letter-spacing="8">STA</text>
+  <rect x="148" y="346" width="216" height="10" rx="5" fill="#D4AF37"/>
+  <text x="256" y="400" font-family="Arial, sans-serif" font-weight="600" font-size="28" fill="#D1D5DB" text-anchor="middle" letter-spacing="6">TAEKWONDO</text>
+</svg>

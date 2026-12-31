@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import * as batchCtrl from '../controllers/batchController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { batchSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.post('/', authorize(ROLES.ADMIN), validate(batchSchema), batchCtrl.createBatch);
+router.get('/', batchCtrl.listBatches);
+router.put('/:id', authorize(ROLES.ADMIN), batchCtrl.updateBatch);
+router.delete('/:id', authorize(ROLES.ADMIN), batchCtrl.deleteBatch);
+export default router;

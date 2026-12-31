@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import * as authCtrl from '../controllers/authController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { authLimiter, passwordResetLimiter } from '../middleware/rateLimit.js';
+import { changeEmailSchema, changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.post('/login', authLimiter, validate(loginSchema), authCtrl.login);
+router.post('/logout', authCtrl.logout);
+router.post('/refresh', authCtrl.refresh);
+router.post('/forgot-password', passwordResetLimiter, validate(forgotPasswordSchema), authCtrl.forgotPassword);
+router.post('/reset-password', passwordResetLimiter, validate(resetPasswordSchema), authCtrl.resetPassword);
+router.get('/me', authenticate, authCtrl.me);
+router.post('/change-password', authenticate, authorize(ROLES.ADMIN), validate(changePasswordSchema), authCtrl.changePassword);
+router.post('/change-email', authenticate, authorize(ROLES.ADMIN), validate(changeEmailSchema), authCtrl.changeEmail);
+export default router;

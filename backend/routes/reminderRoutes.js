@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as reminderCtrl from '../controllers/reminderController.js';
+import { authenticate, authorize, requireStudentAccess } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { sendReminderSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.get('/status', authorize(ROLES.ADMIN), reminderCtrl.getReminderChannelStatus);
+router.post('/preview', authorize(ROLES.ADMIN), reminderCtrl.previewReminder);
+router.post('/send', authorize(ROLES.ADMIN), validate(sendReminderSchema), reminderCtrl.sendReminder);
+router.post('/run-scheduled', authorize(ROLES.ADMIN), reminderCtrl.triggerScheduledReminders);
+router.get('/', authorize(ROLES.ADMIN), reminderCtrl.listReminders);
+router.get('/student/:studentId', authorize(ROLES.ADMIN, ROLES.STUDENT, ROLES.PARENT), requireStudentAccess('studentId'), reminderCtrl.getStudentReminders);
+export default router;

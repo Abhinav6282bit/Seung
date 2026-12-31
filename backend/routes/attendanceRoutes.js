@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import * as attendanceCtrl from '../controllers/attendanceController.js';
+import { authenticate, authorize, requireStudentAccess } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { markAttendanceSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.get('/roster', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), attendanceCtrl.getBatchRoster);
+router.get('/summary', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), attendanceCtrl.getAttendanceSummary);
+router.post('/', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), validate(markAttendanceSchema), attendanceCtrl.markAttendance);
+router.get('/', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), attendanceCtrl.listAttendance);
+router.get('/student/:studentId', requireStudentAccess('studentId'), attendanceCtrl.getStudentAttendance);
+router.put('/:id', authorize(ROLES.ADMIN, ROLES.INSTRUCTOR), attendanceCtrl.updateAttendance);
+export default router;

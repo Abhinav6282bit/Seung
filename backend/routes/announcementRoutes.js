@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import * as annCtrl from '../controllers/announcementController.js';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { announcementSchema } from '../validators/schemas.js';
+import { ROLES } from '../utils/constants.js';
+const router = Router();
+router.use(authenticate);
+router.post('/', authorize(ROLES.ADMIN), validate(announcementSchema), annCtrl.createAnnouncement);
+router.get('/', annCtrl.listAnnouncements);
+router.put('/:id', authorize(ROLES.ADMIN), annCtrl.updateAnnouncement);
+router.delete('/:id', authorize(ROLES.ADMIN), annCtrl.deleteAnnouncement);
+export const notificationRouter = Router();
+notificationRouter.use(authenticate);
+notificationRouter.get('/', annCtrl.listMyNotifications);
+notificationRouter.patch('/:id/read', annCtrl.markNotificationRead);
+export default router;
