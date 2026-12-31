@@ -27,7 +27,7 @@ export function LoginPage() {
       setTimeout(() => {
         toast.success(`Welcome back, ${user.name}!`);
         navigate(roleDashboardPath(user.role), { replace: true });
-      }, 1500);
+      }, 350);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Invalid email or password.'));
     }

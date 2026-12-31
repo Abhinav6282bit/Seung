@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 userSchema.methods.comparePassword = async function comparePassword(plainPassword) { return bcrypt.compare(plainPassword, this.passwordHash); };
-userSchema.statics.hashPassword = async function hashPassword(plainPassword) { return bcrypt.hash(plainPassword, 12); };
+userSchema.statics.hashPassword = async function hashPassword(plainPassword) { return bcrypt.hash(plainPassword, 10); };
 userSchema.set('toJSON', {
   transform(_doc, ret) {
     delete ret.passwordHash; delete ret.refreshTokenHash;

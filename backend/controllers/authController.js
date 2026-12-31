@@ -29,11 +29,12 @@ export const login = asyncHandler(async (req, res) => {
   if (!user || !(await user.comparePassword(password))) throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   if (user.accountStatus !== 'active') throw new AppError('Account is inactive or suspended.', 403, 'ACCOUNT_INACTIVE');
   const accessToken = signAccessToken(user), refreshToken = signRefreshToken(user);
-  user.refreshTokenHash = hashToken(refreshToken); user.lastLogin = new Date(); await user.save();
+  user.refreshTokenHash = hashToken(refreshToken); user.lastLogin = new Date();
+  const [, profile] = await Promise.all([user.save(), buildUserProfilePayload(user)]);
   res.cookie('accessToken', accessToken, getAuthCookieOptions(ACCESS_MS));
   res.cookie('refreshToken', refreshToken, getAuthCookieOptions(REFRESH_MS));
-  await logAudit({ actorId: user._id, actorRole: user.role, action: 'LOGIN', entityType: 'User', entityId: user._id, summary: `User logged in (${user.email})`, req });
-  return sendSuccess(res, { user: await buildUserProfilePayload(user), accessToken }, 'Login successful.');
+  logAudit({ actorId: user._id, actorRole: user.role, action: 'LOGIN', entityType: 'User', entityId: user._id, summary: `User logged in (${user.email})`, req }).catch(() => {});
+  return sendSuccess(res, { user: profile, accessToken }, 'Login successful.');
 });
 export const logout = asyncHandler(async (req, res) => {
   const rawRefresh = req.cookies?.refreshToken;
