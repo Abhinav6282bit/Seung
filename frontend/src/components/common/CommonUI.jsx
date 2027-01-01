@@ -106,3 +106,23 @@ export function InstallPWAButton({ compact = false }) {
     </button>
   );
 }
+
+export function SmartAvatar({ src, name = 'U', className = 'h-16 w-16 rounded-xl' }) {
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => { setFailed(false); }, [src]);
+  if (!src || failed) {
+    return (
+      <div className={`flex shrink-0 items-center justify-center bg-brand-black font-display text-xl font-bold text-brand-gold ${className}`}>
+        {String(name || 'U').trim().charAt(0).toUpperCase()}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setFailed(true)}
+      className={`shrink-0 border border-neutral-200 object-cover dark:border-neutral-700 ${className}`}
+    />
+  );
+}

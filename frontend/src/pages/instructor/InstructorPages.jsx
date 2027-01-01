@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardCheck, Users, Award, TrendingUp, Lock, Mail, CalendarClock, Dumbbell, Clock, ArrowRight, Plus } from 'lucide-react';
-import { api, getErrorMessage, setAccessToken } from '../../services/api';
+import { api, getErrorMessage, resolveMediaUrl, setAccessToken } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ThemeToggle } from '../../context/ThemeContext';
 import { formatDate, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
-import { EmptyState, LoadingState, PageHeader, StatCard, StatusBadge } from '../../components/common/CommonUI';
+import { EmptyState, LoadingState, PageHeader, SmartAvatar, StatCard, StatusBadge } from '../../components/common/CommonUI';
 
 export function InstructorDashboard() {
   const [data, setData] = useState(null);
@@ -154,13 +154,7 @@ export function ProfileSettingsPage() {
       {inst && (
         <div className="card space-y-5 border-t-4 border-t-brand-red">
           <div className="flex flex-wrap items-center gap-4">
-            {inst.photoUrl ? (
-              <img src={inst.photoUrl} alt={user?.name} className="h-20 w-20 rounded-xl border border-neutral-200 object-cover" />
-            ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-brand-black font-display text-3xl font-bold text-brand-gold">
-                {user?.name?.charAt(0) || 'C'}
-              </div>
-            )}
+            <SmartAvatar src={resolveMediaUrl(inst.photoUrl)} name={user?.name || 'C'} className="h-20 w-20 rounded-xl text-3xl" />
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold uppercase text-brand-black">{user?.name}</h2>
               <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
@@ -207,13 +201,7 @@ export function ProfileSettingsPage() {
       {stu && (
         <div className="card space-y-5 border-t-4 border-t-brand-red">
           <div className="flex flex-wrap items-center gap-4">
-            {stu.personalDetails?.profilePhotoUrl ? (
-              <img src={stu.personalDetails.profilePhotoUrl} alt={user?.name} className="h-20 w-20 rounded-xl border border-neutral-200 object-cover" />
-            ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-brand-black font-display text-3xl font-bold text-brand-gold">
-                {user?.name?.charAt(0) || 'S'}
-              </div>
-            )}
+            <SmartAvatar src={resolveMediaUrl(stu.personalDetails?.profilePhotoUrl)} name={user?.name || 'S'} className="h-20 w-20 rounded-xl text-3xl" />
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold uppercase text-brand-black">{stu.personalDetails?.fullName || user?.name}</h2>
               <p className="font-mono text-xs font-bold text-brand-red">

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Target, Eye, Compass, ShieldCheck, CalendarClock, MapPin, Phone, Mail, MessageCircle, ExternalLink, UserCheck, Image as ImageIcon } from 'lucide-react';
 import { useAcademy } from '../../context/AcademyContext';
-import { EmptyState } from '../../components/common/CommonUI';
+import { resolveMediaUrl } from '../../services/api';
+import { EmptyState, SmartAvatar } from '../../components/common/CommonUI';
 
 function PublicBanner({ eyebrow, title, subtitle }) {
   return (
@@ -74,11 +75,7 @@ export function InstructorsPage() {
             {academy.instructors.map((inst) => (
               <div key={inst._id} className="card space-y-3 border-t-4 border-t-brand-black">
                 <div className="flex items-center gap-4">
-                  {inst.photoUrl ? (
-                    <img src={inst.photoUrl} alt={inst.name} className="h-16 w-16 rounded-xl object-cover border border-neutral-200" />
-                  ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-brand-black font-display text-xl font-bold text-brand-gold">{inst.name?.charAt(0)}</div>
-                  )}
+                  <SmartAvatar src={resolveMediaUrl(inst.photoUrl)} name={inst.name || 'I'} className="h-16 w-16 rounded-xl text-xl" />
                   <div>
                     <h3 className="font-display text-xl font-bold text-brand-black">{inst.name}</h3>
                     <p className="text-xs font-bold uppercase tracking-wider text-brand-red">{inst.position || 'Instructor'}{inst.danLevel ? ` • ${inst.danLevel}` : ''}</p>

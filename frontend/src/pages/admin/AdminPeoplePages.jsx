@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, UserCheck, CalendarClock, Trash2, Edit2, Ban, CheckCircle2, Phone, Mail, Upload, Award } from 'lucide-react';
-import { api, getErrorMessage } from '../../services/api';
+import { api, getErrorMessage, resolveMediaUrl } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { BLOOD_GROUPS, DAYS_OF_WEEK, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
-import { EmptyState, LoadingState, Modal, PageHeader, StatusBadge } from '../../components/common/CommonUI';
+import { EmptyState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
 
 const POSITIONS = ['Coach', 'Instructor'];
 
@@ -78,7 +78,7 @@ export function InstructorsPage() {
       publicVisible: inst.publicVisible !== false,
     });
     setPhotoFile(null);
-    setPhotoPreview(inst.photoUrl || '');
+    setPhotoPreview(resolveMediaUrl(inst.photoUrl || ''));
     setOpen(true);
   };
 
@@ -160,13 +160,7 @@ export function InstructorsPage() {
             <div key={i._id} className="card flex flex-col justify-between gap-4 border-t-4 border-t-brand-black">
               <div className="space-y-3">
                 <div className="flex items-start gap-3.5">
-                  {i.photoUrl ? (
-                    <img src={i.photoUrl} alt={i.userId?.name} className="h-16 w-16 shrink-0 rounded-xl border border-neutral-200 object-cover" />
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-brand-black font-display text-2xl font-bold text-brand-gold">
-                      {i.userId?.name?.charAt(0) || 'I'}
-                    </div>
-                  )}
+                  <SmartAvatar src={resolveMediaUrl(i.photoUrl)} name={i.userId?.name || 'I'} className="h-16 w-16 rounded-xl text-2xl" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="truncate font-display text-lg font-bold text-brand-black">{i.userId?.name}</h3>

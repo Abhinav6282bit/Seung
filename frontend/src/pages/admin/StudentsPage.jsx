@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search, Eye, Edit2, Ban, CheckCircle2, Trash2, Users, Copy, Upload } from 'lucide-react';
-import { api, getErrorMessage } from '../../services/api';
+import { api, getErrorMessage, resolveMediaUrl } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { BLOOD_GROUPS, DOBOK_SIZES, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
-import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, StatusBadge } from '../../components/common/CommonUI';
+import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
 
 const INITIAL = {
   fullName: '', email: '', password: '', phone: '', whatsappNumber: '', dateOfBirth: '', gender: 'prefer_not_to_say',
@@ -71,7 +71,7 @@ export function StudentsPage() {
       profilePhotoUrl: p.profilePhotoUrl || '', notes: s.notes || '',
     });
     setPhotoFile(null);
-    setPhotoPreview(p.profilePhotoUrl || '');
+    setPhotoPreview(resolveMediaUrl(p.profilePhotoUrl || ''));
     setModalOpen(true);
   };
 
@@ -174,11 +174,7 @@ export function StudentsPage() {
                   </td>
                   <td className="table-td">
                     <div className="flex items-center gap-3">
-                      {s.personalDetails?.profilePhotoUrl ? (
-                        <img src={s.personalDetails.profilePhotoUrl} alt="" className="h-9 w-9 rounded-full object-cover border border-neutral-200" />
-                      ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-black text-xs font-bold text-brand-gold">{s.personalDetails?.fullName?.charAt(0) || 'S'}</div>
-                      )}
+                      <SmartAvatar src={resolveMediaUrl(s.personalDetails?.profilePhotoUrl)} name={s.personalDetails?.fullName || 'S'} className="h-9 w-9 rounded-full text-xs" />
                       <div>
                         <div className="font-semibold text-brand-black">{s.personalDetails?.fullName}</div>
                         <div className="text-xs text-neutral-500 font-mono">{s.studentId} • {s.personalDetails?.email}</div>

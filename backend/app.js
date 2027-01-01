@@ -7,6 +7,8 @@ import { env } from './config/env.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { LOCAL_UPLOADS_DIR } from './services/uploadService.js';
+import { MediaFile } from './models/MediaFile.js';
+import mongoose from 'mongoose';
 
 import authRoutes from './routes/authRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
@@ -41,6 +43,20 @@ export function createApp() {
   app.use('/api', apiLimiter);
 
   app.get('/api/health', (_req, res) => res.json({ success: true, service: 'SEUNG Taekwondo Academy API', status: 'ok', timestamp: new Date().toISOString() }));
+  app.get('/api/media/:id', async (req, res, next) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).end();
+      const file = await MediaFile.findById(req.params.id).lean();
+      if (!file || !file.data) return res.status(404).end();
+      res.set('Content-Type', file.contentType || 'application/octet-stream');
+      res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+      const buf = Buffer.isBuffer(file.data) ? file.data : Buffer.from(file.data.buffer || file.data);
+      return res.send(buf);
+    } catch (err) {
+      return next(err);
+    }
+  });
   app.use('/api/public', publicRouter);
   app.use('/api/auth', authRoutes);
   app.use('/api/profile', profileRouter);

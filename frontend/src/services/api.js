@@ -66,6 +66,16 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
   return error?.response?.data?.message || error?.message || fallback;
 }
 
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/api/media/') || url.startsWith('/uploads/')) {
+    const apiOrigin = baseURL.startsWith('http') ? baseURL.replace(/\/api\/?$/, '') : '';
+    return `${apiOrigin}${url}`;
+  }
+  return url;
+}
+
 export async function downloadBlob(url, filename) {
   const response = await api.get(url, { responseType: 'blob' });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));

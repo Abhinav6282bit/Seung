@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { getCloudinary, isCloudinaryConfigured } from '../config/cloudinary.js';
 import { env } from '../config/env.js';
+import { MediaFile } from '../models/MediaFile.js';
 import { AppError } from '../utils/apiHelpers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,19 +41,21 @@ export async function uploadBufferToCloud(file, { subfolder = 'misc', resourceTy
     });
   }
 
-  // Safe local disk fallback for development/single-host setups
+  // Persistent MongoDB MediaFile fallback when Cloudinary is not configured
+  // (survives Render free-tier restarts and serves cleanly via /api/media/:id)
   const safeSub = String(subfolder).replace(/[^a-zA-Z0-9_-]/g, '');
   const ext = MIME_EXT[file.mimetype] || '.bin';
-  const dir = path.join(LOCAL_UPLOADS_DIR, safeSub);
-  fs.mkdirSync(dir, { recursive: true });
-  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-  const fullPath = path.join(dir, filename);
-  fs.writeFileSync(fullPath, file.buffer);
+  const stored = await MediaFile.create({
+    contentType: file.mimetype || 'application/octet-stream',
+    data: file.buffer,
+    subfolder: safeSub,
+    bytes: file.size || file.buffer.length,
+  });
 
   return {
-    url: `/uploads/${safeSub}/${filename}`,
-    publicId: `local:${safeSub}/${filename}`,
+    url: `/api/media/${stored._id}`,
+    publicId: `media:${stored._id}`,
     format: ext.slice(1),
-    bytes: file.size,
+    bytes: stored.bytes,
   };
 }
