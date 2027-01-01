@@ -119,12 +119,12 @@ export function DashboardLayout() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <NetworkBanner />
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3 sm:px-6 no-print">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="rounded-lg p-2 text-brand-black hover:bg-brand-surface lg:hidden"><Menu className="h-5 w-5" /></button>
-            <div className="hidden sm:block">
-              <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">SEUNG Taekwondo Academy</p>
-              <p className="text-sm font-semibold text-brand-black">Welcome, {user?.name}</p>
+        <header className="pt-safe sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/95 px-3 py-2.5 backdrop-blur-md select-none sm:px-6 sm:py-3 no-print">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button onClick={() => setSidebarOpen(true)} className="rounded-xl p-2 text-brand-black active:scale-95 hover:bg-brand-surface lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></button>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-bold uppercase tracking-widest text-brand-red sm:text-xs sm:text-neutral-500">SEUNG TKD &bull; {user?.role}</p>
+              <p className="truncate text-sm font-bold text-brand-black">Hi, {user?.name?.split(' ')[0] || user?.name}</p>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
@@ -153,16 +153,44 @@ export function DashboardLayout() {
             </div>
           </div>
         </header>
-        <main className="flex-1 p-4 pb-24 sm:p-6 lg:pb-8"><Outlet /></main>
-        <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-neutral-200 bg-white py-2 lg:hidden no-print">
-          {items.slice(0, 5).map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${isActive ? 'text-brand-red' : 'text-neutral-500'}`}>
-                <Icon className="h-5 w-5" /><span className="max-w-[60px] truncate">{item.label.split(' ')[0]}</span>
-              </NavLink>
-            );
-          })}
+        <main className="flex-1 p-3.5 pb-24 sm:p-6 lg:pb-8"><Outlet /></main>
+        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md select-none lg:hidden no-print">
+          <div className="grid grid-cols-5 px-1 py-1.5">
+            {items.slice(0, 4).map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition active:scale-95 ${
+                      isActive ? 'text-brand-red' : 'text-neutral-500'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className={`flex h-7 w-11 items-center justify-center rounded-full transition ${isActive ? 'bg-brand-red/15 text-brand-red' : ''}`}>
+                        <Icon className="h-[19px] w-[19px]" />
+                      </span>
+                      <span className="max-w-[62px] truncate leading-none">{item.label.split(' ')[0]}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold text-neutral-500 transition active:scale-95"
+            >
+              <span className="flex h-7 w-11 items-center justify-center rounded-full">
+                <Menu className="h-[19px] w-[19px]" />
+              </span>
+              <span className="leading-none">More</span>
+            </button>
+          </div>
         </nav>
       </div>
     </div>

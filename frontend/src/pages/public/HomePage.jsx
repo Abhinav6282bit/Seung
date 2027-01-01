@@ -29,7 +29,7 @@ export function HomePage() {
   const { academy } = useAcademy();
   return (
     <div>
-      <section className="relative min-h-[560px] overflow-hidden bg-[#0c0e12] text-white sm:min-h-[620px] flex items-center">
+      <section className="relative flex min-h-[78svh] items-center overflow-hidden bg-[#0c0e12] text-white sm:min-h-[620px]">
         {/* Cinematic Taekwondo Hero Background */}
         <img
           src="/hero-taekwondo.jpg"
@@ -51,21 +51,21 @@ export function HomePage() {
               'linear-gradient(180deg, rgba(10,12,16,0.45) 0%, rgba(10,12,16,0) 25%, rgba(10,12,16,0) 72%, rgba(10,12,16,0.72) 100%)',
           }}
         />
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-28 lg:px-8">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand-gold/50 bg-black/40 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold backdrop-blur-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-brand-gold/50 bg-black/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-gold backdrop-blur-sm sm:px-3.5 sm:text-xs sm:tracking-[0.2em]">
               <MapPin className="h-3.5 w-3.5" /> Chullimanoor • Nedumangad • Trivandrum
             </div>
-            <h1 className="mt-6 font-display text-4xl font-bold uppercase leading-[1.08] tracking-wide drop-shadow-lg sm:text-6xl lg:text-7xl">
+            <h1 className="mt-5 font-display text-4xl font-bold uppercase leading-[1.05] tracking-wide drop-shadow-lg sm:mt-6 sm:text-6xl lg:text-7xl">
               Discipline. Strength. <span className="text-brand-red">Excellence.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-neutral-200 drop-shadow sm:text-lg">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-200 drop-shadow sm:mt-5 sm:text-lg">
               Welcome to <strong className="text-white">{academy.academyName}</strong>. Structured Taekwondo training focused on respect, confidence, technical mastery, and steady personal growth in Kerala.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/programs" className="btn-primary px-6 py-3 text-sm shadow-elevated">Explore Programs <ArrowRight className="h-4 w-4" /></Link>
-              <Link to="/timetable" className="btn-secondary border-white/25 bg-black/40 px-6 py-3 text-sm text-white backdrop-blur-sm hover:bg-white/15"><CalendarClock className="h-4 w-4" /> View Timetable</Link>
-              <Link to="/login" className="btn-gold px-6 py-3 text-sm shadow-elevated">Member Portal</Link>
+            <div className="mt-7 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-3">
+              <Link to="/programs" className="btn-primary w-full px-6 py-3 text-sm shadow-elevated sm:w-auto">Explore Programs <ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/timetable" className="btn-secondary w-full border-white/25 bg-black/40 px-6 py-3 text-sm text-white backdrop-blur-sm hover:bg-white/15 sm:w-auto"><CalendarClock className="h-4 w-4" /> View Timetable</Link>
+              <Link to="/login" className="btn-gold w-full px-6 py-3 text-sm shadow-elevated sm:w-auto">Member Portal</Link>
             </div>
           </div>
         </div>

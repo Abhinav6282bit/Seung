@@ -3,21 +3,35 @@
 @tailwind utilities;
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-white text-brand-charcoal font-sans; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    @apply bg-white text-brand-charcoal font-sans;
+    touch-action: manipulation;
+    overscroll-behavior-y: contain;
+  }
   h1, h2, h3 { @apply font-display tracking-wide; }
+  @media (max-width: 767px) {
+    input, select, textarea { font-size: 16px; }
+  }
 }
 
+.pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+
 @layer components {
-  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-red-dark focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-brand-black/30 disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-brand-black transition hover:bg-brand-surface focus:outline-none focus:ring-2 focus:ring-brand-black/15 disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-gold px-4 py-2.5 text-sm font-semibold text-brand-black transition hover:brightness-95 focus:outline-none; }
-  .card { @apply rounded-xl border border-neutral-200 bg-white p-5 shadow-card; }
-  .input { @apply w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-brand-black placeholder-neutral-400 transition focus:border-brand-red focus:outline-none focus:ring-2 focus:ring-brand-red/20 disabled:bg-neutral-100; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] hover:bg-brand-red-dark focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-black px-4 py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-brand-black/30 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-brand-black transition active:scale-[0.98] hover:bg-brand-surface focus:outline-none focus:ring-2 focus:ring-brand-black/15 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-2.5 text-sm font-semibold text-brand-black transition active:scale-[0.98] hover:brightness-95 focus:outline-none; }
+  .card { @apply rounded-2xl border border-neutral-200 bg-white p-4 shadow-card sm:rounded-xl sm:p-5; }
+  .input { @apply w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-brand-black placeholder-neutral-400 transition focus:border-brand-red focus:outline-none focus:ring-2 focus:ring-brand-red/20 disabled:bg-neutral-100 sm:rounded-lg; }
   .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-600; }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-  .table-wrap { @apply w-full overflow-x-auto rounded-xl border border-neutral-200 bg-white; }
+  .table-wrap { @apply w-full overflow-x-auto rounded-2xl border border-neutral-200 bg-white sm:rounded-xl; -webkit-overflow-scrolling: touch; }
   .table-th { @apply whitespace-nowrap bg-brand-surface px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-neutral-600; }
   .table-td { @apply whitespace-nowrap border-t border-neutral-100 px-4 py-3 text-sm text-neutral-800; }
 }
@@ -108,12 +122,14 @@ html.dark .border-neutral-300 {
 html.dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]) {
   border-color: #232a34 !important;
 }
-html.dark header.bg-white {
-  background-color: #161b22 !important;
+html.dark header.bg-white,
+html.dark header.bg-white\/95 {
+  background-color: rgba(22, 27, 34, 0.95) !important;
   border-color: #2b323d !important;
 }
-html.dark nav.bg-white {
-  background-color: #161b22 !important;
+html.dark nav.bg-white,
+html.dark nav.bg-white\/95 {
+  background-color: rgba(22, 27, 34, 0.95) !important;
   border-color: #2b323d !important;
 }
 html.dark .bg-red-50\/60 {
