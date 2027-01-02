@@ -4,7 +4,7 @@ import { Plus, Search, Eye, Edit2, Ban, CheckCircle2, Trash2, Users, Copy, Uploa
 import { api, getErrorMessage, resolveMediaUrl } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { AGE_CATEGORIES, BLOOD_GROUPS, getAgeCategory, maskAadhaar } from '../../utils/formatters';
+import { AGE_CATEGORIES, BLOOD_GROUPS, getAgeCategory } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
 
@@ -163,7 +163,7 @@ export function StudentsPage() {
       ) : (
         <div className="table-wrap">
           <table className="w-full">
-            <thead><tr><th className="table-th">Sl / Att No</th><th className="table-th">Student</th><th className="table-th">Contact</th><th className="table-th">Details</th><th className="table-th">Category</th><th className="table-th">Belt</th><th className="table-th">Status</th><th className="table-th text-right">Actions</th></tr></thead>
+            <thead><tr><th className="table-th">Sl / Att No</th><th className="table-th">Student</th><th className="table-th">Contact</th><th className="table-th">Category</th><th className="table-th">Belt</th><th className="table-th">Status</th><th className="table-th text-right">Actions</th></tr></thead>
             <tbody>
               {students
                 .filter((s) => !categoryFilter || getAgeCategory(s.personalDetails?.dateOfBirth)?.label === categoryFilter)
@@ -186,10 +186,6 @@ export function StudentsPage() {
                   <td className="table-td text-xs">
                     <div>{s.personalDetails?.contactNumber || '—'}</div>
                     {s.personalDetails?.whatsappNumber && <div className="text-[11px] text-emerald-700">WA: {s.personalDetails.whatsappNumber}</div>}
-                  </td>
-                  <td className="table-td text-xs text-neutral-600">
-                    <div>{s.personalDetails?.bloodGroup ? `Blood: ${s.personalDetails.bloodGroup}` : '—'}</div>
-                    {s.personalDetails?.aadhaarNumber && <div className="font-mono text-[11px] text-neutral-500">ID: {maskAadhaar(s.personalDetails.aadhaarNumber)}</div>}
                   </td>
                   <td className="table-td">
                     {ageCat ? (
