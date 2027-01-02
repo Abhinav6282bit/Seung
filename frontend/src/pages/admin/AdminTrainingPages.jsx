@@ -56,8 +56,8 @@ export function AttendancePage() {
     if (!records.length) return toast.info('All students are already saved for this date. Click Present / Absent on any row to update.');
     setSaving(true);
     try {
-      await api.post('/attendance', { batchId: null, sessionDate, records });
-      toast.success(`Attendance saved for ${records.length} student(s).`);
+      const res = await api.post('/attendance', { batchId: null, sessionDate, records });
+      toast.success(res.data?.message || `Attendance saved for ${records.length} student(s).`);
       loadRoster();
     } catch (e) {
       toast.error(getErrorMessage(e));
@@ -76,7 +76,7 @@ export function AttendancePage() {
     if (normalizedCurrent === targetStatus) return;
     setUpdatingId(student._id);
     try {
-      await api.put(`/attendance/${existing._id}`, {
+      const res = await api.put(`/attendance/${existing._id}`, {
         status: targetStatus,
         reason: targetStatus === 'present' ? 'Updated on arrival (late)' : 'Updated to absent',
       });
@@ -85,7 +85,7 @@ export function AttendancePage() {
           ? { ...row, existingAttendance: { ...row.existingAttendance, status: targetStatus } }
           : row
       )));
-      toast.success(`${student.personalDetails?.fullName} updated to ${targetStatus}.`);
+      toast.success(res.data?.message || `${student.personalDetails?.fullName} updated to ${targetStatus}.`);
     } catch (e) {
       toast.error(getErrorMessage(e));
     } finally {

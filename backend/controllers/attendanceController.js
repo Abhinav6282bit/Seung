@@ -3,6 +3,7 @@ import { AppError, asyncHandler, normalizeDateOnly, sendSuccess } from '../utils
 import { ROLES } from '../utils/constants.js';
 import { getInstructorForUser } from '../middleware/auth.js';
 import { logAudit } from '../services/auditService.js';
+import { checkAndSendConsecutiveAbsentAlert } from '../services/absentAlertService.js';
 
 export const markAttendance = asyncHandler(async (req, res) => {
   const { batchId = null, sessionDate, records } = req.body;
@@ -40,8 +41,16 @@ export const markAttendance = asyncHandler(async (req, res) => {
     }));
   }
   if (!created.length) throw new AppError('Attendance already recorded for these students on this date.', 409, 'DUPLICATE_ATTENDANCE');
-  await logAudit({ req, action: 'MARK_ATTENDANCE', entityType: 'Attendance', entityId: resolvedBatchId || 'all', summary: `Marked ${created.length} records for ${batchName}` });
-  return sendSuccess(res, { savedCount: created.length, records: created }, `Attendance saved for ${created.length} student(s).`, 201);
+  const absentStudents = created.filter((r) => r.status === 'absent').map((r) => r.studentId);
+  const alertResults = await Promise.all(
+    absentStudents.map((sid) => checkAndSendConsecutiveAbsentAlert({ studentId: sid }).catch(() => ({ triggered: false })))
+  );
+  const triggeredAlerts = alertResults.filter((a) => a.triggered);
+  await logAudit({ req, action: 'MARK_ATTENDANCE', entityType: 'Attendance', entityId: resolvedBatchId || 'all', summary: `Marked ${created.length} records for ${batchName}${triggeredAlerts.length ? ` (${triggeredAlerts.length} 2-day absent alert(s) sent)` : ''}` });
+  const msg = triggeredAlerts.length
+    ? `Attendance saved for ${created.length} student(s). Auto 2-day absent alert sent for ${triggeredAlerts.map((a) => a.studentName).join(', ')}!`
+    : `Attendance saved for ${created.length} student(s).`;
+  return sendSuccess(res, { savedCount: created.length, records: created, absentAlertsTriggered: triggeredAlerts.length }, msg, 201);
 });
 
 export const listAttendance = asyncHandler(async (req, res) => {
@@ -81,14 +90,21 @@ export const updateAttendance = asyncHandler(async (req, res) => {
   }
   if (req.body.remarks !== undefined) record.remarks = req.body.remarks;
   await record.save();
+  let alertInfo = { triggered: false };
+  if (record.status === 'absent') {
+    alertInfo = await checkAndSendConsecutiveAbsentAlert({ studentId: record.studentId }).catch(() => ({ triggered: false }));
+  }
   await logAudit({
     req,
     action: 'UPDATE_ATTENDANCE',
     entityType: 'Attendance',
     entityId: record._id,
-    summary: `Updated attendance status to ${record.status}`,
+    summary: `Updated attendance status to ${record.status}${alertInfo.triggered ? ' (2-day absent alert sent)' : ''}`,
   });
-  return sendSuccess(res, record, `Attendance updated to ${record.status}.`);
+  const msg = alertInfo.triggered
+    ? `Attendance updated to absent. Auto 2-day absent alert sent for ${alertInfo.studentName}!`
+    : `Attendance updated to ${record.status}.`;
+  return sendSuccess(res, { ...record.toObject(), absentAlertTriggered: alertInfo.triggered }, msg);
 });
 
 export const getAttendanceSummary = asyncHandler(async (req, res) => {

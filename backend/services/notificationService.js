@@ -17,15 +17,15 @@ function getEmailTransporter() {
   if (!transporter) transporter = nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
   return transporter;
 }
-export async function createInAppNotification({ userId, title, message, notificationType = 'general', relatedId = null }) {
+export async function createInAppNotification({ userId, title, message, notificationType = 'general', relatedId = null, targetUrl = null }) {
   if (!userId) return { status: 'failed', detail: 'Missing recipient userId' };
   const doc = await Notification.create({ userId, title, message, notificationType, relatedId: relatedId ? String(relatedId) : null });
-  const targetUrl = notificationType === 'fee_reminder' || notificationType === 'payment_confirmed' ? '/student/fees' : '/';
+  const resolvedUrl = targetUrl || (notificationType === 'fee_reminder' || notificationType === 'payment_confirmed' ? '/student/fees' : '/');
   sendPushToUser({
     userId,
     title,
     message,
-    url: targetUrl,
+    url: resolvedUrl,
     tag: `seung-${notificationType}-${doc._id}`,
   }).catch(() => {});
   return { status: 'sent', detail: `notification:${doc._id}`, notification: doc };
