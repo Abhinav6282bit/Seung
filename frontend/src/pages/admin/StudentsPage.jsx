@@ -4,16 +4,16 @@ import { Plus, Search, Eye, Edit2, Ban, CheckCircle2, Trash2, Users, Copy, Uploa
 import { api, getErrorMessage, resolveMediaUrl } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { AGE_CATEGORIES, BLOOD_GROUPS, DOBOK_SIZES, getAgeCategory, maskAadhaar } from '../../utils/formatters';
+import { AGE_CATEGORIES, BLOOD_GROUPS, getAgeCategory, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
 
 const INITIAL = {
   fullName: '', email: '', password: '', phone: '', whatsappNumber: '', dateOfBirth: '', gender: 'prefer_not_to_say',
-  aadhaarNumber: '', bloodGroup: '', nationality: 'Indian', heightCm: '', weightKg: '', dobokSize: '',
+  aadhaarNumber: '', bloodGroup: '', nationality: 'Indian',
   medicalConditions: '', schoolOrOccupation: '',
-  address: '', city: '', state: 'Kerala', pinCode: '',
-  guardianName: '', guardianPhone: '', guardianEmail: '', guardianRelationship: 'Parent',
+  address: '', state: 'Kerala', pinCode: '',
+  guardianName: '', guardianRelationship: 'Parent',
   currentBeltId: '', monthlyFee: '', profilePhotoUrl: '', notes: '',
 };
 
@@ -63,11 +63,10 @@ export function StudentsPage() {
       dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth).toISOString().slice(0, 10) : '',
       gender: p.gender || 'prefer_not_to_say',
       aadhaarNumber: p.aadhaarNumber || '', bloodGroup: p.bloodGroup || '', nationality: p.nationality || 'Indian',
-      heightCm: p.heightCm ?? '', weightKg: p.weightKg ?? '', dobokSize: p.dobokSize || '',
       medicalConditions: p.medicalConditions || '', schoolOrOccupation: p.schoolOrOccupation || '',
-      address: p.address || '', city: p.city || '', state: p.state || 'Kerala', pinCode: p.pinCode || '',
-      guardianName: s.guardianDetails?.name || '', guardianPhone: s.guardianDetails?.contactNumber || '',
-      guardianEmail: s.guardianDetails?.email || '', guardianRelationship: s.guardianDetails?.relationship || 'Parent',
+      address: p.address || '', state: p.state || 'Kerala', pinCode: p.pinCode || '',
+      guardianName: s.guardianDetails?.name || '',
+      guardianRelationship: s.guardianDetails?.relationship || 'Parent',
       currentBeltId: s.currentBeltId?._id || '', monthlyFee: s.monthlyFee ?? '',
       profilePhotoUrl: p.profilePhotoUrl || '', notes: s.notes || '',
     });
@@ -90,8 +89,6 @@ export function StudentsPage() {
         ...form,
         currentBeltId: form.currentBeltId || null,
         monthlyFee: form.monthlyFee !== '' ? Number(form.monthlyFee) : null,
-        heightCm: form.heightCm !== '' ? Number(form.heightCm) : null,
-        weightKg: form.weightKg !== '' ? Number(form.weightKg) : null,
       };
       if (!payload.password || !payload.password.trim()) delete payload.password;
       if (editing) {
@@ -134,14 +131,11 @@ export function StudentsPage() {
       `Gender: ${form.gender}`,
       `Blood Group: ${form.bloodGroup || '—'}`,
       `Nationality: ${form.nationality || 'Indian'}`,
-      `Height / Weight: ${form.heightCm || '—'} cm / ${form.weightKg || '—'} kg`,
-      `Dobok Size: ${form.dobokSize ? `${form.dobokSize} cm` : '—'}`,
       `Belt: ${beltName}`,
       `Medical Notes: ${form.medicalConditions || 'None'}`,
       `School / Occupation: ${form.schoolOrOccupation || '—'}`,
-      `Address: ${[form.address, form.city, form.state, form.pinCode].filter(Boolean).join(', ') || '—'}`,
-      `Guardian: ${form.guardianName || '—'} (${form.guardianPhone || '—'})`,
-      `Guardian Email: ${form.guardianEmail || '—'}`,
+      `Address: ${[form.address, form.state, form.pinCode].filter(Boolean).join(', ') || '—'}`,
+      `Guardian: ${form.guardianName || '—'}`,
     ].filter(Boolean).join('\n');
     navigator.clipboard?.writeText(text);
     toast.success('Student details copied to clipboard!');
@@ -194,7 +188,7 @@ export function StudentsPage() {
                     {s.personalDetails?.whatsappNumber && <div className="text-[11px] text-emerald-700">WA: {s.personalDetails.whatsappNumber}</div>}
                   </td>
                   <td className="table-td text-xs text-neutral-600">
-                    <div>{s.personalDetails?.bloodGroup ? `Blood: ${s.personalDetails.bloodGroup}` : '—'}{s.personalDetails?.weightKg ? ` • ${s.personalDetails.weightKg} kg` : ''}</div>
+                    <div>{s.personalDetails?.bloodGroup ? `Blood: ${s.personalDetails.bloodGroup}` : '—'}</div>
                     {s.personalDetails?.aadhaarNumber && <div className="font-mono text-[11px] text-neutral-500">ID: {maskAadhaar(s.personalDetails.aadhaarNumber)}</div>}
                   </td>
                   <td className="table-td">
@@ -289,16 +283,8 @@ export function StudentsPage() {
             <h4 className="mb-3 border-b border-neutral-100 pb-1 text-xs font-bold uppercase tracking-widest text-brand-red">Physical, Medical & Training</h4>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div><label className="label">Current Belt</label><select className="input" value={form.currentBeltId} onChange={(e) => setForm({ ...form, currentBeltId: e.target.value })}><option value="">Default (White Belt)</option>{belts.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}</select></div>
-              <div><label className="label">Weight (kg)</label><input type="number" step="0.1" min="0" className="input" placeholder="e.g., 54.5" value={form.weightKg} onChange={(e) => setForm({ ...form, weightKg: e.target.value })} /></div>
-              <div><label className="label">Height (cm)</label><input type="number" step="0.1" min="0" className="input" placeholder="e.g., 162" value={form.heightCm} onChange={(e) => setForm({ ...form, heightCm: e.target.value })} /></div>
-              <div>
-                <label className="label">Dobok / Uniform Size</label>
-                <select className="input" value={form.dobokSize} onChange={(e) => setForm({ ...form, dobokSize: e.target.value })}>
-                  <option value="">Select size...</option>{DOBOK_SIZES.map((sz) => <option key={sz} value={sz}>{sz} cm</option>)}
-                </select>
-              </div>
               <div><label className="label">Monthly Fee (INR)</label><input type="number" min="0" className="input" value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })} /></div>
-              <div className="sm:col-span-2 lg:col-span-3"><label className="label">Medical Conditions / Allergies</label><input className="input" placeholder="None / specify any injuries or allergies" value={form.medicalConditions} onChange={(e) => setForm({ ...form, medicalConditions: e.target.value })} /></div>
+              <div className="sm:col-span-2"><label className="label">Medical Conditions / Allergies</label><input className="input" placeholder="None / specify any injuries or allergies" value={form.medicalConditions} onChange={(e) => setForm({ ...form, medicalConditions: e.target.value })} /></div>
             </div>
           </div>
 
@@ -309,9 +295,6 @@ export function StudentsPage() {
               <div><label className="label">Phone Number</label><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
               <div><label className="label">WhatsApp Number</label><input className="input" placeholder="+91 ..." value={form.whatsappNumber} onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })} /></div>
               <div><label className="label">Guardian Name</label><input className="input" value={form.guardianName} onChange={(e) => setForm({ ...form, guardianName: e.target.value })} /></div>
-              <div><label className="label">Guardian Phone</label><input className="input" value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} /></div>
-              <div><label className="label">Guardian Email</label><input type="email" className="input" value={form.guardianEmail} onChange={(e) => setForm({ ...form, guardianEmail: e.target.value })} /></div>
-              <div><label className="label">City / Place</label><input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
               <div className="sm:col-span-2"><label className="label">Full Address</label><input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
               <div><label className="label">PIN Code</label><input className="input font-mono" maxLength={6} value={form.pinCode} onChange={(e) => setForm({ ...form, pinCode: e.target.value })} /></div>
             </div>

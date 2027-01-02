@@ -228,12 +228,10 @@ export function ProfileSettingsPage() {
             </div>
             <div>
               <DetailRow label="Aadhaar Number" value={stu.personalDetails?.aadhaarNumber ? maskAadhaar(stu.personalDetails.aadhaarNumber) : '—'} mono />
-              <DetailRow label="Height / Weight" value={`${stu.personalDetails?.heightCm ? `${stu.personalDetails.heightCm} cm` : '—'} / ${stu.personalDetails?.weightKg ? `${stu.personalDetails.weightKg} kg` : '—'}`} />
-              <DetailRow label="Dobok Size" value={stu.personalDetails?.dobokSize ? `${stu.personalDetails.dobokSize} cm` : '—'} />
               <DetailRow label="School / Occupation" value={stu.personalDetails?.schoolOrOccupation} />
               <DetailRow label="Medical Notes" value={stu.personalDetails?.medicalConditions} />
-              <DetailRow label="Guardian" value={stu.guardianDetails?.name ? `${stu.guardianDetails.name} (${stu.guardianDetails.contactNumber || '—'})` : '—'} />
-              <DetailRow label="Address" value={[stu.personalDetails?.address, stu.personalDetails?.city, stu.personalDetails?.state, stu.personalDetails?.pinCode].filter(Boolean).join(', ')} />
+              <DetailRow label="Guardian" value={stu.guardianDetails?.name || '—'} />
+              <DetailRow label="Address" value={[stu.personalDetails?.address, stu.personalDetails?.state, stu.personalDetails?.pinCode].filter(Boolean).join(', ')} />
             </div>
           </div>
         </div>

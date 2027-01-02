@@ -57,12 +57,9 @@ export function StudentDetailPage() {
           <div className="card space-y-2 text-sm">
             <h3 className="font-display text-lg font-bold uppercase mb-2">Physical, Address & Guardian</h3>
             <p><strong>Blood Group:</strong> {student.personalDetails?.bloodGroup || '—'}</p>
-            <p><strong>Height / Weight:</strong> {student.personalDetails?.heightCm ? `${student.personalDetails.heightCm} cm` : '—'} / {student.personalDetails?.weightKg ? `${student.personalDetails.weightKg} kg` : '—'}</p>
-            <p><strong>Dobok Size:</strong> {student.personalDetails?.dobokSize ? `${student.personalDetails.dobokSize} cm` : '—'}</p>
             <p><strong>Medical Conditions:</strong> {student.personalDetails?.medicalConditions || 'None reported'}</p>
-            <p><strong>Address:</strong> {[student.personalDetails?.address, student.personalDetails?.city, student.personalDetails?.state, student.personalDetails?.pinCode].filter(Boolean).join(', ') || '—'}</p>
-            <p><strong>Guardian:</strong> {student.guardianDetails?.name || '—'} ({student.guardianDetails?.contactNumber || '—'})</p>
-            <p><strong>Guardian Email:</strong> {student.guardianDetails?.email || '—'}</p>
+            <p><strong>Address:</strong> {[student.personalDetails?.address, student.personalDetails?.state, student.personalDetails?.pinCode].filter(Boolean).join(', ') || '—'}</p>
+            <p><strong>Guardian:</strong> {student.guardianDetails?.name || '—'}</p>
           </div>
         </div>
       )}
