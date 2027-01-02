@@ -290,38 +290,5 @@ export function AttendancePage() {
   );
 }
 
-export function BeltsAndExamsPage() {
-  const { user } = useAuth(); const isAdmin = user?.role === 'admin'; const toast = useToast();
-  const [belts, setBelts] = useState([]); const [exams, setExams] = useState([]); const [students, setStudents] = useState([]);
-  const [open, setOpen] = useState(false); const [form, setForm] = useState({ examinationName: '', examinationDate: todayIsoDate(), examiner: '', studentIds: [] });
-  const load = () => Promise.all([api.get('/belts'), api.get('/belt-examinations'), api.get('/students', { params: { limit: 100 } })]).then(([b, e, s]) => { setBelts(b.data.data || []); setExams(e.data.data || []); setStudents(s.data.data || []); }).catch(() => {});
-  useEffect(() => { load(); }, []);
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Belts & Examinations" actions={isAdmin && <><button onClick={async () => { await api.post('/belts/seed-defaults'); toast.success('11 default belts ready.'); load(); }} className="btn-secondary">Init 11 Belts</button><button onClick={() => setOpen(true)} className="btn-primary"><Plus className="h-4 w-4" /> Schedule Exam</button></>} />
-      <div className="card"><h3 className="font-display text-lg font-bold uppercase mb-3">Belt Levels ({belts.length})</h3><div className="flex flex-wrap gap-2">{belts.map((b) => <BeltBadge key={b._id} belt={b} />)}</div></div>
-      {exams.length === 0 ? <EmptyState icon={Award} title="No exams scheduled" /> : exams.map((exam) => (
-        <div key={exam._id} className="card space-y-3">
-          <div className="flex justify-between items-start"><div><h4 className="font-display text-lg font-bold">{exam.examinationName}</h4><p className="text-xs text-neutral-500">{formatDate(exam.examinationDate)}</p></div><div className="flex items-center gap-2"><StatusBadge status={exam.status} />{isAdmin && <button onClick={async () => { if (window.confirm('Delete this examination?')) { await api.delete(`/belt-examinations/${exam._id}`); load(); } }} className="btn-secondary py-1 px-2 text-xs text-brand-red">Delete</button>}</div></div>
-          <div className="table-wrap"><table className="w-full"><thead><tr><th className="table-th">Student</th><th className="table-th">Target</th><th className="table-th">Result</th>{isAdmin && <th className="table-th text-right">Action</th>}</tr></thead><tbody>
-            {(exam.results || []).map((r) => (
-              <tr key={r.studentId?._id}><td className="table-td font-semibold">{r.studentId?.personalDetails?.fullName}</td><td className="table-td"><BeltBadge belt={r.targetBeltId} /></td><td className="table-td"><StatusBadge status={r.result} /> {r.promotionConfirmed && <span className="badge bg-amber-100 text-amber-800 ml-1">Promoted</span>}</td>
-                {isAdmin && <td className="table-td text-right"><div className="inline-flex gap-1"><button onClick={async () => { await api.put(`/belt-examinations/${exam._id}/results`, { results: [{ studentId: r.studentId._id, result: 'passed' }] }); load(); }} className="btn-secondary py-1 px-2 text-xs text-emerald-700">Pass</button>{r.result === 'passed' && !r.promotionConfirmed && <button onClick={async () => { await api.put(`/belt-examinations/${exam._id}/results`, { results: [{ studentId: r.studentId._id, result: 'passed', confirmPromotion: true }] }); toast.success('Promoted!'); load(); }} className="btn-gold py-1 px-2 text-xs"><CheckCircle2 className="h-3.5 w-3.5" /> Promote</button>}</div></td>}
-              </tr>
-            ))}
-          </tbody></table></div>
-        </div>
-      ))}
-      <Modal open={open} onClose={() => setOpen(false)} title="Schedule Examination">
-        <form onSubmit={async (e) => { e.preventDefault(); await api.post('/belt-examinations', form); setOpen(false); load(); }} className="space-y-3">
-          <input required className="input" placeholder="Exam Name" value={form.examinationName} onChange={(e) => setForm({ ...form, examinationName: e.target.value })} />
-          <input required type="date" className="input" value={form.examinationDate} onChange={(e) => setForm({ ...form, examinationDate: e.target.value })} />
-          <div className="max-h-40 overflow-y-auto border rounded-lg p-3 space-y-1">{students.map((s) => <label key={s._id} className="flex gap-2 text-sm"><input type="checkbox" checked={form.studentIds.includes(s._id)} onChange={() => setForm((p) => ({ ...p, studentIds: p.studentIds.includes(s._id) ? p.studentIds.filter((i) => i !== s._id) : [...p.studentIds, s._id] }))} className="accent-brand-red" />{s.personalDetails?.fullName}</label>)}</div>
-          <button type="submit" className="btn-primary w-full">Schedule</button>
-        </form>
-      </Modal>
-    </div>
-  );
-}
-
+export { BeltsAndExamsPage } from './BeltsAndExamsPage.jsx';
 export { PracticeProgressPage } from './PracticeProgressPage.jsx';
