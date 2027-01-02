@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { AGE_CATEGORIES, BLOOD_GROUPS, getAgeCategory } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
+import { QuickFillPanel } from '../../components/students/QuickFillPanel';
 
 const INITIAL = {
   fullName: '', email: '', password: '', phone: '', whatsappNumber: '', dateOfBirth: '', gender: 'prefer_not_to_say',
@@ -221,6 +222,12 @@ export function StudentsPage() {
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit Student${editing.serialNumber ? ` — #${editing.serialNumber}` : ''}` : 'Admit New Student'} size="xl">
         <form onSubmit={submit} className="space-y-5">
+          {/* Quick Auto-Fill from Photo or WhatsApp Message */}
+          <QuickFillPanel
+            belts={belts}
+            onApply={(fields) => setForm((prev) => ({ ...prev, ...fields }))}
+          />
+
           {/* Photo */}
           <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl bg-brand-surface p-4">
             {photoPreview ? <img src={photoPreview} alt="Preview" className="h-20 w-20 rounded-xl border border-neutral-300 object-cover" /> : (
