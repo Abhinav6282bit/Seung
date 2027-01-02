@@ -3,10 +3,13 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Bell, LogOut, Menu, X, Home, LayoutDashboard, Users, UserCheck, CalendarClock, CalendarRange, ClipboardCheck, Award, TrendingUp, IndianRupee, BellRing, FileBadge2, Trophy, Megaphone, FileBarChart2, Settings, UserCircle, UsersRound, Dumbbell } from 'lucide-react';
 import { AcademyLogo } from '../components/common/Logo';
 import { InstallPWAButton, NetworkBanner } from '../components/common/CommonUI';
+import { PushPromptBanner } from '../components/common/PushNotificationControl';
 import { ThemeToggle } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 import { formatDateTime } from '../utils/formatters';
+import { playNotificationChime } from '../utils/pushNotifications';
 
 const NAV_BY_ROLE = {
   admin: [
@@ -64,17 +67,48 @@ const NAV_BY_ROLE = {
 
 export function DashboardLayout() {
   const { user, logout } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastUnreadRef = React.useRef(null);
   const items = NAV_BY_ROLE[user?.role] || [];
 
-  const loadNotifications = async () => {
-    try { const res = await api.get('/notifications'); setNotifications(res.data?.data?.notifications || []); setUnreadCount(res.data?.data?.unreadCount || 0); } catch {}
+  const loadNotifications = async (notifyOnNew = false) => {
+    try {
+      const res = await api.get('/notifications');
+      const list = res.data?.data?.notifications || [];
+      const count = res.data?.data?.unreadCount || 0;
+      if (notifyOnNew && lastUnreadRef.current !== null && count > lastUnreadRef.current) {
+        const newest = list.find((n) => !n.isRead);
+        playNotificationChime();
+        if (newest) toast.info(`${newest.title}: ${newest.message.slice(0, 90)}${newest.message.length > 90 ? '...' : ''}`);
+      }
+      lastUnreadRef.current = count;
+      setNotifications(list);
+      setUnreadCount(count);
+    } catch {}
   };
-  useEffect(() => { loadNotifications(); }, [user?._id]);
+  useEffect(() => {
+    lastUnreadRef.current = null;
+    loadNotifications(false);
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') loadNotifications(true);
+    }, 30000);
+    const onSwMsg = (e) => {
+      if (e.data?.type === 'SEUNG_PUSH_RECEIVED') {
+        playNotificationChime();
+        loadNotifications(false);
+      }
+    };
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', onSwMsg);
+    return () => {
+      clearInterval(id);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('message', onSwMsg);
+    };
+  }, [user?._id]);
 
   return (
     <div className="flex min-h-screen bg-brand-surface">
@@ -154,7 +188,10 @@ export function DashboardLayout() {
             </div>
           </div>
         </header>
-        <main className="flex-1 p-3.5 pb-24 sm:p-6 lg:pb-8"><Outlet /></main>
+        <main className="flex-1 p-3.5 pb-24 sm:p-6 lg:pb-8">
+          <PushPromptBanner />
+          <Outlet />
+        </main>
         <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md select-none lg:hidden no-print">
           <div className="grid grid-cols-5 px-1 py-1.5">
             {items.slice(0, 4).map((item) => {

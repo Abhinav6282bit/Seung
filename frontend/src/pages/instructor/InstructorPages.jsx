@@ -8,6 +8,7 @@ import { ThemeToggle } from '../../context/ThemeContext';
 import { formatDate, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, LoadingState, PageHeader, SmartAvatar, StatCard, StatusBadge } from '../../components/common/CommonUI';
+import { PushSettingsCard } from '../../components/common/PushNotificationControl';
 
 export function InstructorDashboard() {
   const [data, setData] = useState(null);
@@ -149,6 +150,8 @@ export function ProfileSettingsPage() {
         </div>
         <ThemeToggle />
       </div>
+
+      <PushSettingsCard />
 
       {/* Full Instructor / Coach Profile */}
       {inst && (

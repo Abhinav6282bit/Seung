@@ -23,5 +23,9 @@ const academySettingsSchema = new mongoose.Schema({
   beltSettings: { allowLateAttendance: { type: Boolean, default: true }, requireExamConfirmation: { type: Boolean, default: true } },
   notificationSettings: { enableInApp: { type: Boolean, default: true }, enableEmail: { type: Boolean, default: false }, enableWhatsApp: { type: Boolean, default: false }, enableSms: { type: Boolean, default: false }, notifyStudentsOnFees: { type: Boolean, default: true }, notifyParentsOnFees: { type: Boolean, default: true } },
   reminderTemplates: { upcoming: { type: String, default: DEFAULT_REMINDER_TEMPLATES.upcoming }, due: { type: String, default: DEFAULT_REMINDER_TEMPLATES.due }, overdue: { type: String, default: DEFAULT_REMINDER_TEMPLATES.overdue }, confirmation: { type: String, default: DEFAULT_REMINDER_TEMPLATES.confirmation } },
+  pushConfig: {
+    publicKey: { type: String, default: '' },
+    privateKey: { type: String, default: '', select: false },
+  },
 }, { timestamps: true });
 export const AcademySettings = mongoose.model('AcademySettings', academySettingsSchema);

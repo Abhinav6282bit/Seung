@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { Notification } from '../models/index.js';
 import { env } from '../config/env.js';
+import { sendPushToUser } from './pushService.js';
 
 let transporter = null;
 export function getChannelStatus() {
@@ -19,6 +20,14 @@ function getEmailTransporter() {
 export async function createInAppNotification({ userId, title, message, notificationType = 'general', relatedId = null }) {
   if (!userId) return { status: 'failed', detail: 'Missing recipient userId' };
   const doc = await Notification.create({ userId, title, message, notificationType, relatedId: relatedId ? String(relatedId) : null });
+  const targetUrl = notificationType === 'fee_reminder' || notificationType === 'payment_confirmed' ? '/student/fees' : '/';
+  sendPushToUser({
+    userId,
+    title,
+    message,
+    url: targetUrl,
+    tag: `seung-${notificationType}-${doc._id}`,
+  }).catch(() => {});
   return { status: 'sent', detail: `notification:${doc._id}`, notification: doc };
 }
 export async function sendEmailNotification({ to, subject, text, html }) {

@@ -22,3 +22,4 @@ export { WebhookEvent } from './WebhookEvent.js';
 export { SparringFixture } from './SparringFixture.js';
 export { WorkoutPlan } from './WorkoutPlan.js';
 export { MediaFile } from './MediaFile.js';
+export { PushSubscription } from './PushSubscription.js';

@@ -24,6 +24,7 @@ import { certificateRouter, competitionRouter, medalRouter } from './routes/achi
 import announcementRoutes, { notificationRouter } from './routes/announcementRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import workoutPlanRoutes from './routes/workoutPlanRoutes.js';
+import pushRoutes from './routes/pushRoutes.js';
 import { profileRouter, publicRouter, reportRouter, settingsRouter } from './routes/settingsRoutes.js';
 
 export function createApp() {
@@ -77,6 +78,7 @@ export function createApp() {
   app.use('/api/competitions', competitionRouter);
   app.use('/api/announcements', announcementRoutes);
   app.use('/api/notifications', notificationRouter);
+  app.use('/api/push', pushRoutes);
   app.use('/api/settings', settingsRouter);
   app.use('/api/reports', reportRouter);
   app.use(notFoundHandler);
