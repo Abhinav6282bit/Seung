@@ -109,11 +109,11 @@ export async function getExistingPushSubscription() {
   }
 }
 
-export async function subscribeToPush() {
+export async function subscribeToPush({ silent = false } = {}) {
   if (!isPushSupported()) {
     throw new Error('Push notifications are not supported on this browser. On iPhone, install the app to your Home Screen first (iOS 16.4+).');
   }
-  const permission = await Notification.requestPermission();
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   if (permission !== 'granted') {
     throw new Error('Notification permission was blocked. Enable notifications in your browser or phone settings.');
   }
@@ -131,7 +131,7 @@ export async function subscribeToPush() {
     });
   }
   await api.post('/push/subscribe', { subscription: sub.toJSON() });
-  playNotificationChime();
+  if (!silent) playNotificationChime();
   return sub;
 }
 

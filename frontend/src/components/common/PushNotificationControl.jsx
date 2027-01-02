@@ -25,10 +25,16 @@ export function PushPromptBanner() {
     let active = true;
     const check = async () => {
       if (!isPushSupported()) return;
-      try { if (sessionStorage.getItem('seung-push-banner-dismissed') === '1') return; } catch {}
       if (Notification.permission === 'denied') return;
       const existing = await getExistingPushSubscription();
-      if (active && !existing) setShow(true);
+      if (existing) return;
+      // If browser permission is already granted, silently re-subscribe with zero prompt
+      if (Notification.permission === 'granted') {
+        subscribeToPush({ silent: true }).catch(() => {});
+        return;
+      }
+      try { if (sessionStorage.getItem('seung-push-banner-dismissed') === '1') return; } catch {}
+      if (active) setShow(true);
     };
     check();
     return () => { active = false; };
