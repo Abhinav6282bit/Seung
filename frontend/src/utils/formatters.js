@@ -97,3 +97,27 @@ export const STATUS_COLORS = {
   upcoming: 'bg-blue-100 text-blue-800',
   ongoing: 'bg-amber-100 text-amber-800',
 };
+
+export const AGE_CATEGORIES = ['Kiddies', 'Subjunior', 'Cadet', 'Junior', 'Senior'];
+
+export function getAgeCategory(dateOfBirth) {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  const dayDiff = now.getDate() - dob.getDate();
+  const hasPassedBirthday = monthDiff > 0 || (monthDiff === 0 && dayDiff >= 0);
+  if (!hasPassedBirthday) age -= 1;
+  // Exact fractional flag for "7+", "12+", "14+", "17+" (any day past exact birthday)
+  const isJustPastBirthday = monthDiff > 0 || (monthDiff === 0 && dayDiff > 0);
+  const exactAge = age + (isJustPastBirthday ? 0.01 : 0);
+
+  if (age < 5) return { label: 'Below 5', age, color: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300' };
+  if (exactAge <= 7) return { label: 'Kiddies', age, color: 'bg-pink-100 text-pink-800 dark:bg-pink-900/40 dark:text-pink-300' };
+  if (exactAge <= 12) return { label: 'Subjunior', age, color: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300' };
+  if (exactAge <= 14) return { label: 'Cadet', age, color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' };
+  if (exactAge <= 17) return { label: 'Junior', age, color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' };
+  return { label: 'Senior', age, color: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' };
+}

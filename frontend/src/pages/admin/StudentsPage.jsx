@@ -4,7 +4,7 @@ import { Plus, Search, Eye, Edit2, Ban, CheckCircle2, Trash2, Users, Copy, Uploa
 import { api, getErrorMessage, resolveMediaUrl } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { BLOOD_GROUPS, DOBOK_SIZES, maskAadhaar } from '../../utils/formatters';
+import { AGE_CATEGORIES, BLOOD_GROUPS, DOBOK_SIZES, getAgeCategory, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, ErrorState, LoadingState, Modal, PageHeader, SmartAvatar, StatusBadge } from '../../components/common/CommonUI';
 
@@ -27,6 +27,7 @@ export function StudentsPage() {
   const [meta, setMeta] = useState({ total: 0, page: 1 });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [belts, setBelts] = useState([]);
@@ -154,8 +155,12 @@ export function StudentsPage() {
         description={`${meta.total} student record(s)`}
         actions={isAdmin && <button onClick={openCreate} className="btn-primary"><Plus className="h-4 w-4" /> Admit Student</button>}
       />
-      <div className="card grid gap-3 sm:grid-cols-3">
+      <div className="card grid gap-3 sm:grid-cols-4">
         <div className="relative sm:col-span-2"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-neutral-400" /><input className="input pl-9" placeholder="Search name, ID, email..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <select className="input" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+          <option value="">All categories</option>
+          {AGE_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+        </select>
         <select className="input" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="blocked">Blocked</option><option value="graduated">Graduated</option>
         </select>
@@ -165,9 +170,13 @@ export function StudentsPage() {
       ) : (
         <div className="table-wrap">
           <table className="w-full">
-            <thead><tr><th className="table-th">Sl / Att No</th><th className="table-th">Student</th><th className="table-th">Contact</th><th className="table-th">Details</th><th className="table-th">Belt</th><th className="table-th">Status</th><th className="table-th text-right">Actions</th></tr></thead>
+            <thead><tr><th className="table-th">Sl / Att No</th><th className="table-th">Student</th><th className="table-th">Contact</th><th className="table-th">Details</th><th className="table-th">Category</th><th className="table-th">Belt</th><th className="table-th">Status</th><th className="table-th text-right">Actions</th></tr></thead>
             <tbody>
-              {students.map((s, idx) => (
+              {students
+                .filter((s) => !categoryFilter || getAgeCategory(s.personalDetails?.dateOfBirth)?.label === categoryFilter)
+                .map((s, idx) => {
+                  const ageCat = getAgeCategory(s.personalDetails?.dateOfBirth);
+                  return (
                 <tr key={s._id} className="hover:bg-brand-surface/40">
                   <td className="table-td">
                     <span className="inline-flex h-8 min-w-[2.25rem] items-center justify-center rounded-lg bg-brand-black px-2 font-mono text-xs font-bold text-brand-gold">#{s.serialNumber ?? idx + 1}</span>
@@ -189,6 +198,16 @@ export function StudentsPage() {
                     <div>{s.personalDetails?.bloodGroup ? `Blood: ${s.personalDetails.bloodGroup}` : '—'}{s.personalDetails?.weightKg ? ` • ${s.personalDetails.weightKg} kg` : ''}</div>
                     {s.personalDetails?.aadhaarNumber && <div className="font-mono text-[11px] text-neutral-500">ID: {maskAadhaar(s.personalDetails.aadhaarNumber)}</div>}
                   </td>
+                  <td className="table-td">
+                    {ageCat ? (
+                      <div className="flex flex-col items-start gap-0.5">
+                        <span className={`badge ${ageCat.color}`}>{ageCat.label}</span>
+                        <span className="text-[10px] text-neutral-500">{ageCat.age} yrs</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-neutral-400">—</span>
+                    )}
+                  </td>
                   <td className="table-td"><BeltBadge belt={s.currentBeltId} /></td>
                   <td className="table-td"><StatusBadge status={s.status} /></td>
                   <td className="table-td text-right">
@@ -204,7 +223,8 @@ export function StudentsPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                  );
+                })}
             </tbody>
           </table>
         </div>
