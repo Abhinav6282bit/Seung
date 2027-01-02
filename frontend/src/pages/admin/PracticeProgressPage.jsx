@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Swords, Shield, Plus, Trash2, Trophy, Shuffle, Users, CheckCircle2 } from 'lucide-react';
+import { Swords, Shield, Plus, Trash2, Trophy, Shuffle, Users, CheckCircle2, Printer, GitBranch, LayoutGrid } from 'lucide-react';
 import { api, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, todayIsoDate } from '../../utils/formatters';
-import { EmptyState, LoadingState, PageHeader, StatusBadge } from '../../components/common/CommonUI';
+import { EmptyState, LoadingState, Modal, PageHeader, StatusBadge } from '../../components/common/CommonUI';
+import { TournamentBracket } from '../../components/common/TournamentBracket';
 
 const WEIGHT_CATEGORIES = [
   'Sub-Junior (-25 kg)', 'Sub-Junior (-30 kg)', 'Sub-Junior (-35 kg)',
@@ -74,6 +75,8 @@ export function PracticeProgressPage() {
 
   // Sparring state
   const [fixtures, setFixtures] = useState([]);
+  const [fixtureView, setFixtureView] = useState('bracket');
+  const [scoringTarget, setScoringTarget] = useState(null);
   const [fixForm, setFixForm] = useState({
     title: 'Sparring Practice',
     sessionDate: todayIsoDate(),
@@ -381,11 +384,40 @@ export function PracticeProgressPage() {
                       </div>
                       <p className="mt-1 text-xs text-neutral-500">{formatDate(fix.sessionDate)} • {fix.matches?.length || 0} match(es)</p>
                     </div>
-                    <button onClick={() => deleteFixture(fix._id)} className="btn-secondary px-2.5 py-1.5 text-xs text-brand-red">
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 no-print">
+                      <button
+                        type="button"
+                        onClick={() => setFixtureView('bracket')}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${fixtureView === 'bracket' ? 'border-brand-black bg-brand-black text-white' : 'border-neutral-300 text-neutral-600'}`}
+                      >
+                        <GitBranch className="h-3.5 w-3.5" /> Draw Sheet
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFixtureView('cards')}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${fixtureView === 'cards' ? 'border-brand-black bg-brand-black text-white' : 'border-neutral-300 text-neutral-600'}`}
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" /> Scorecards
+                      </button>
+                      <button type="button" onClick={() => window.print()} className="btn-secondary px-2.5 py-1.5 text-xs">
+                        <Printer className="h-3.5 w-3.5" /> Print
+                      </button>
+                      <button onClick={() => deleteFixture(fix._id)} className="btn-secondary px-2.5 py-1.5 text-xs text-brand-red">
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </button>
+                    </div>
                   </div>
 
+                  {fixtureView === 'bracket' ? (
+                    <TournamentBracket
+                      fixture={fix}
+                      onSelectMatch={(match) => {
+                        if (match?.redCorner?.studentId && match?.blueCorner?.studentId && match?.status !== 'bye') {
+                          setScoringTarget({ fixtureId: fix._id, matchId: match._id });
+                        }
+                      }}
+                    />
+                  ) : (
                   <div className="grid gap-4 lg:grid-cols-2">
                     {(fix.matches || []).map((m) => {
                       const done = m.status === 'completed' || m.status === 'bye';
@@ -437,10 +469,91 @@ export function PracticeProgressPage() {
                       );
                     })}
                   </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
+
+          {/* Match Scoreboard Modal triggered by clicking any box in the Draw Sheet */}
+          <Modal
+            open={Boolean(scoringTarget)}
+            onClose={() => setScoringTarget(null)}
+            title="Match Scoreboard"
+            size="md"
+          >
+            {(() => {
+              if (!scoringTarget) return null;
+              const liveFix = fixtures.find((f) => f._id === scoringTarget.fixtureId);
+              const liveMatch = liveFix?.matches?.find((m) => m._id === scoringTarget.matchId);
+              if (!liveMatch) return <p className="text-sm text-neutral-500">Match not found.</p>;
+              const canScore = Boolean(liveMatch.redCorner?.studentId && liveMatch.blueCorner?.studentId && liveMatch.status !== 'bye');
+              return (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold uppercase tracking-wider text-neutral-500">
+                      {liveFix.title} &bull; {liveMatch.roundLabel}
+                    </span>
+                    <StatusBadge status={liveMatch.status} />
+                  </div>
+                  <div className="flex flex-col gap-2.5 sm:flex-row">
+                    <ScoreStepper
+                      color="red"
+                      label="Red (Hong)"
+                      corner={liveMatch.redCorner}
+                      disabled={!canScore}
+                      onUpdate={(u) => updateMatch(liveFix._id, liveMatch._id, u.score !== undefined ? { redScore: u.score } : { redGamJeom: u.gamJeom })}
+                    />
+                    <ScoreStepper
+                      color="blue"
+                      label="Blue (Chung)"
+                      corner={liveMatch.blueCorner}
+                      disabled={!canScore}
+                      onUpdate={(u) => updateMatch(liveFix._id, liveMatch._id, u.score !== undefined ? { blueScore: u.score } : { blueGamJeom: u.gamJeom })}
+                    />
+                  </div>
+                  {liveMatch.winnerCorner ? (
+                    <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+                      <span className="flex items-center gap-1.5">
+                        <Trophy className="h-4 w-4 text-brand-gold" />
+                        Winner: {liveMatch.winnerCorner === 'red' ? liveMatch.redCorner?.name : liveMatch.winnerCorner === 'blue' ? liveMatch.blueCorner?.name : 'Draw'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateMatch(liveFix._id, liveMatch._id, { status: 'scheduled', winnerCorner: null })}
+                        className="underline"
+                      >
+                        Reopen
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateMatch(liveFix._id, liveMatch._id, { winnerCorner: 'red' });
+                          setScoringTarget(null);
+                        }}
+                        className="btn-primary flex-1 py-2 text-xs"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Red Wins & Advance
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateMatch(liveFix._id, liveMatch._id, { winnerCorner: 'blue' });
+                          setScoringTarget(null);
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Blue Wins & Advance
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </Modal>
         </div>
       )}
 
