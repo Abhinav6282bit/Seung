@@ -39,6 +39,7 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of windowClients) {
         if ('focus' in client) {
           client.navigate(targetUrl).catch(() => {});
+          client.postMessage({ type: 'SEUNG_PUSH_CLICKED', payload: event.notification?.data || {} });
           return client.focus();
         }
       }

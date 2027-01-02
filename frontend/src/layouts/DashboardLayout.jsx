@@ -73,34 +73,77 @@ export function DashboardLayout() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [popupQueue, setPopupQueue] = useState([]);
   const lastUnreadRef = React.useRef(null);
+  const shownPopupIdsRef = React.useRef(new Set());
   const items = NAV_BY_ROLE[user?.role] || [];
 
-  const loadNotifications = async (notifyOnNew = false) => {
+  const loadNotifications = async (mode = 'silent') => {
     try {
       const res = await api.get('/notifications');
       const list = res.data?.data?.notifications || [];
       const count = res.data?.data?.unreadCount || 0;
-      if (notifyOnNew && lastUnreadRef.current !== null && count > lastUnreadRef.current) {
-        const newest = list.find((n) => !n.isRead);
-        playNotificationChime();
-        if (newest) toast.info(`${newest.title}: ${newest.message.slice(0, 90)}${newest.message.length > 90 ? '...' : ''}`);
+      const unreadItems = list.filter((n) => !n.isRead);
+
+      if (mode === 'initial' && unreadItems.length > 0) {
+        unreadItems.forEach((n) => shownPopupIdsRef.current.add(n._id));
+        setPopupQueue(unreadItems);
+      } else if (mode === 'poll' && lastUnreadRef.current !== null && count > lastUnreadRef.current) {
+        const fresh = unreadItems.filter((n) => !shownPopupIdsRef.current.has(n._id));
+        if (fresh.length > 0) {
+          fresh.forEach((n) => shownPopupIdsRef.current.add(n._id));
+          playNotificationChime();
+          setPopupQueue((prev) => [...fresh, ...prev]);
+        }
+      } else if (mode === 'force_popup' && unreadItems.length > 0) {
+        setPopupQueue(unreadItems);
       }
+
       lastUnreadRef.current = count;
       setNotifications(list);
       setUnreadCount(count);
     } catch {}
   };
+
+  const dismissActivePopup = async () => {
+    const active = popupQueue[0];
+    setPopupQueue((prev) => prev.slice(1));
+    if (active?._id) {
+      try {
+        await api.patch(`/notifications/${active._id}/read`);
+        setNotifications((prev) => prev.map((n) => (n._id === active._id ? { ...n, isRead: true } : n)));
+        setUnreadCount((c) => Math.max(0, c - (active.isRead ? 0 : 1)));
+      } catch {}
+    }
+  };
+
+  const dismissAllPopups = async () => {
+    setPopupQueue([]);
+    try {
+      await api.patch('/notifications/all/read');
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {}
+  };
+
+  const openNotificationPopup = (notif) => {
+    setNotifOpen(false);
+    setPopupQueue([notif]);
+  };
+
   useEffect(() => {
     lastUnreadRef.current = null;
-    loadNotifications(false);
+    shownPopupIdsRef.current = new Set();
+    loadNotifications('initial');
     const id = setInterval(() => {
-      if (document.visibilityState === 'visible') loadNotifications(true);
+      if (document.visibilityState === 'visible') loadNotifications('poll');
     }, 30000);
     const onSwMsg = (e) => {
       if (e.data?.type === 'SEUNG_PUSH_RECEIVED') {
         playNotificationChime();
-        loadNotifications(false);
+        loadNotifications('poll');
+      } else if (e.data?.type === 'SEUNG_PUSH_CLICKED') {
+        loadNotifications('force_popup');
       }
     };
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', onSwMsg);
@@ -177,10 +220,20 @@ export function DashboardLayout() {
                     {unreadCount > 0 && <button onClick={async () => { await api.patch('/notifications/all/read'); loadNotifications(); }} className="text-xs font-semibold text-brand-red hover:underline">Mark all read</button>}
                   </div>
                   <div className="max-h-72 divide-y divide-neutral-100 overflow-y-auto">
-                    {notifications.length === 0 ? <p className="p-4 text-center text-xs text-neutral-500">No notifications yet.</p> : notifications.slice(0, 8).map((n) => (
-                      <div key={n._id} className={`p-3 text-xs ${n.isRead ? 'bg-white' : 'bg-red-50/40'}`}>
-                        <p className="font-semibold text-brand-black">{n.title}</p><p className="mt-0.5 text-neutral-600">{n.message}</p><p className="mt-1 text-[10px] text-neutral-400">{formatDateTime(n.createdAt)}</p>
-                      </div>
+                    {notifications.length === 0 ? <p className="p-4 text-center text-xs text-neutral-500">No notifications in the last 7 days.</p> : notifications.slice(0, 12).map((n) => (
+                      <button
+                        key={n._id}
+                        type="button"
+                        onClick={() => openNotificationPopup(n)}
+                        className={`block w-full p-3 text-left text-xs transition hover:bg-brand-surface ${n.isRead ? 'bg-white' : 'bg-red-50/40 dark:bg-red-900/20'}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-semibold text-brand-black">{n.title}</p>
+                          {!n.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-red" />}
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-neutral-600">{n.message}</p>
+                        <p className="mt-1 text-[10px] text-neutral-400">{formatDateTime(n.createdAt)}</p>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -231,6 +284,56 @@ export function DashboardLayout() {
           </div>
         </nav>
       </div>
+      {/* Auto-Popup Modal for Unread / Clicked Notifications */}
+      {popupQueue.length > 0 && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm no-print">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-brand-gold/40 bg-white shadow-2xl animate-fade-in dark:bg-[#161b22]">
+            <div className="flex items-center justify-between gap-3 bg-[#12161D] px-5 py-3.5 text-white">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-red text-white">
+                  <BellRing className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-bold uppercase tracking-wide text-brand-gold">
+                    {popupQueue[0].title || 'Notification'}
+                  </p>
+                  {popupQueue.length > 1 && (
+                    <p className="text-[10px] text-neutral-400">{popupQueue.length} unread alerts</p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={dismissActivePopup}
+                aria-label="Close notification"
+                className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+                {popupQueue[0].message}
+              </p>
+              <p className="text-[11px] text-neutral-400">
+                {formatDateTime(popupQueue[0].createdAt)} &bull; Auto-deletes after 7 days
+              </p>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                {popupQueue.length > 1 ? (
+                  <button type="button" onClick={dismissAllPopups} className="btn-secondary px-3 py-2 text-xs">
+                    Close All ({popupQueue.length})
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button type="button" onClick={dismissActivePopup} className="btn-primary px-5 py-2 text-xs">
+                  {popupQueue.length > 1 ? 'Cancel & Next' : 'Cancel / Close'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

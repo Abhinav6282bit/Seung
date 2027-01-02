@@ -18,9 +18,12 @@ export const listAnnouncements = asyncHandler(async (req, res) => {
 export const updateAnnouncement = asyncHandler(async (req, res) => sendSuccess(res, await Announcement.findByIdAndUpdate(req.params.id, req.body, { new: true })));
 export const deleteAnnouncement = asyncHandler(async (req, res) => { await Announcement.findByIdAndDelete(req.params.id); return sendSuccess(res, null, 'Deleted.'); });
 export const listMyNotifications = asyncHandler(async (req, res) => {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  // Proactively remove expired notifications older than 1 week (works even when autoIndex is off in production)
+  await Notification.deleteMany({ userId: req.user._id, createdAt: { $lt: sevenDaysAgo } }).catch(() => {});
   const [notifications, unreadCount] = await Promise.all([
-    Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50),
-    Notification.countDocuments({ userId: req.user._id, isRead: false }),
+    Notification.find({ userId: req.user._id, createdAt: { $gte: sevenDaysAgo } }).sort({ createdAt: -1 }).limit(50),
+    Notification.countDocuments({ userId: req.user._id, isRead: false, createdAt: { $gte: sevenDaysAgo } }),
   ]);
   return sendSuccess(res, { notifications, unreadCount });
 });

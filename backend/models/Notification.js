@@ -6,4 +6,6 @@ const notificationSchema = new mongoose.Schema({
   relatedId: { type: String, default: null },
   isRead: { type: Boolean, default: false, index: true }, readAt: { type: Date, default: null },
 }, { timestamps: true });
+// Automatically erase notifications after 7 days (1 week)
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60 });
 export const Notification = mongoose.model('Notification', notificationSchema);
