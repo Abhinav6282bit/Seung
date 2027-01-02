@@ -223,44 +223,17 @@ export function PracticeProgressPage() {
     }
   };
 
-  if (loading) return <LoadingState message="Loading sparring & poomsae..." />;
+  if (loading) return <LoadingState message="Loading sparring fixtures..." />;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Practice Progression"
-        description="Choose Sparring (Fighting fixtures & live scoreboard) or Poomsae (scored out of 10)."
+        title="Sparring Fixtures"
+        description="Create Manual (Red vs Blue) or Auto Draw knockout brackets, score live matches, and print official draw sheets."
       />
 
-      {/* Mode Switcher */}
-      <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
-        <button
-          type="button"
-          onClick={() => setMode('sparring')}
-          className={`flex items-center justify-center gap-2.5 rounded-xl border-2 px-5 py-3.5 font-display text-base font-bold uppercase tracking-wider transition ${
-            mode === 'sparring'
-              ? 'border-brand-red bg-brand-red text-white shadow-card'
-              : 'border-neutral-200 bg-white text-brand-black hover:border-brand-red/50'
-          }`}
-        >
-          <Swords className="h-5 w-5" /> Sparring (Fighting)
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('poomsae')}
-          className={`flex items-center justify-center gap-2.5 rounded-xl border-2 px-5 py-3.5 font-display text-base font-bold uppercase tracking-wider transition ${
-            mode === 'poomsae'
-              ? 'border-brand-black bg-brand-black text-brand-gold shadow-card'
-              : 'border-neutral-200 bg-white text-brand-black hover:border-brand-black/50'
-          }`}
-        >
-          <Shield className="h-5 w-5" /> Poomsae (Score / 10)
-        </button>
-      </div>
-
       {/* ================= SPARRING MODE ================= */}
-      {mode === 'sparring' && (
-        <div className="space-y-6">
+      <div className="space-y-6">
           <form onSubmit={handleCreateFixture} className="card space-y-4 border-t-4 border-t-brand-red">
             <h3 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-brand-black">
               <Shuffle className="h-5 w-5 text-brand-red" /> Create Sparring Fixture / Fight
@@ -554,120 +527,7 @@ export function PracticeProgressPage() {
               );
             })()}
           </Modal>
-        </div>
-      )}
-
-      {/* ================= POOMSAE MODE ================= */}
-      {mode === 'poomsae' && (
-        <div className="space-y-6">
-          <form onSubmit={handleSavePoomsae} className="card space-y-4 border-t-4 border-t-brand-gold">
-            <h3 className="flex items-center gap-2 font-display text-lg font-bold uppercase text-brand-black">
-              <Shield className="h-5 w-5 text-brand-gold" /> Poomsae Score Marking (Out of 10)
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className="label">Student *</label>
-                <select required className="input" value={poomsaeForm.studentId} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, studentId: e.target.value })}>
-                  <option value="">Select student...</option>
-                  {students.map((s) => <option key={s._id} value={s._id}>#{s.serialNumber ?? '—'} {s.personalDetails?.fullName}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="label">Poomsae Name</label>
-                <select className="input" value={poomsaeForm.skillName} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, skillName: e.target.value })}>
-                  {POOMSAE_NAMES.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="label">Or Custom Poomsae</label>
-                <input className="input" placeholder="Optional custom name" value={poomsaeForm.customPoomsae} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, customPoomsae: e.target.value })} />
-              </div>
-              <div>
-                <label className="label">Category</label>
-                <select className="input" value={poomsaeForm.category} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, category: e.target.value })}>
-                  {POOMSAE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-4 rounded-xl bg-brand-surface p-4 sm:grid-cols-3">
-              <div>
-                <label className="label">Accuracy (0 – 4.0)</label>
-                <input type="number" step="0.1" min="0" max="4" className="input font-mono font-bold" value={poomsaeForm.accuracyScore} onChange={(e) => handleAccuracyOrPres('accuracyScore', e.target.value)} />
-              </div>
-              <div>
-                <label className="label">Presentation (0 – 6.0)</label>
-                <input type="number" step="0.1" min="0" max="6" className="input font-mono font-bold" value={poomsaeForm.presentationScore} onChange={(e) => handleAccuracyOrPres('presentationScore', e.target.value)} />
-              </div>
-              <div>
-                <label className="label text-brand-red">Total Score (Out of 10)</label>
-                <input type="number" step="0.1" min="0" max="10" className="input border-brand-red bg-white font-display text-xl font-bold text-brand-red" value={poomsaeForm.totalScore} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, totalScore: Math.min(10, Math.max(0, Number(e.target.value) || 0)) })} />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="label">Date</label>
-                <input type="date" className="input" value={poomsaeForm.trainingDate} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, trainingDate: e.target.value })} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label">Remarks / Coach Feedback</label>
-                <input className="input" placeholder="e.g., Sharp stance, improve eye gaze" value={poomsaeForm.remarks} onChange={(e) => setPoomsaeForm({ ...poomsaeForm, remarks: e.target.value })} />
-              </div>
-            </div>
-
-            <button type="submit" className="btn-primary">
-              <Plus className="h-4 w-4" /> Save Poomsae Score ({poomsaeForm.totalScore} / 10)
-            </button>
-          </form>
-
-          <div className="table-wrap">
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th className="table-th">Date</th>
-                  <th className="table-th">Student</th>
-                  <th className="table-th">Poomsae Name</th>
-                  <th className="table-th">Category</th>
-                  <th className="table-th">Acc / Pres</th>
-                  <th className="table-th">Score / 10</th>
-                  <th className="table-th">Remarks</th>
-                  <th className="table-th text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {poomsaeList.length === 0 ? (
-                  <tr><td colSpan={8} className="table-td text-center text-neutral-400">No Poomsae scores recorded yet.</td></tr>
-                ) : poomsaeList.map((r) => (
-                  <tr key={r._id}>
-                    <td className="table-td text-xs">{formatDate(r.trainingDate)}</td>
-                    <td className="table-td font-semibold">
-                      {r.studentId?.serialNumber && <span className="mr-1.5 font-mono text-xs text-neutral-400">#{r.studentId.serialNumber}</span>}
-                      {r.studentId?.personalDetails?.fullName || 'Student'}
-                    </td>
-                    <td className="table-td">{r.skillName}</td>
-                    <td className="table-td"><span className="badge bg-brand-surface">{r.category}</span></td>
-                    <td className="table-td font-mono text-xs text-neutral-600">
-                      {r.accuracyScore ?? '—'} / {r.presentationScore ?? '—'}
-                    </td>
-                    <td className="table-td">
-                      <span className="inline-flex rounded-lg bg-brand-black px-2.5 py-1 font-display text-sm font-bold text-brand-gold">
-                        {Number(r.score).toFixed(1)} / 10
-                      </span>
-                    </td>
-                    <td className="table-td text-xs text-neutral-600">{r.remarks || '—'}</td>
-                    <td className="table-td text-right">
-                      <button onClick={() => deletePoomsae(r._id)} className="btn-secondary px-2 py-1 text-brand-red">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
