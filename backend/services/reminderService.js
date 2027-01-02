@@ -26,7 +26,7 @@ export async function dispatchFeeReminder({ feeRecordId, channels = ['in_app'], 
   const student = fee.studentId;
   const settings = await getOrCreateSettings();
   const formattedDate = fee.dueDate ? new Date(fee.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
-  const message = customMessage?.trim() || renderFeeMessage(settings.reminderTemplates?.[reminderType], { studentName: student.personalDetails?.fullName || 'Student', month: formatFeeMonthLabel(fee.feeMonth), amount: fee.amountDue, dueDate: formattedDate });
+  const message = renderFeeMessage(customMessage?.trim() || settings.reminderTemplates?.[reminderType], { studentName: student.personalDetails?.fullName || 'Student', month: formatFeeMonthLabel(fee.feeMonth), amount: fee.amountDue, dueDate: formattedDate });
   const linkedParents = await Parent.find({ linkedStudentIds: student._id }).populate('userId', 'name email phone');
   const recipients = [];
   if (settings.notificationSettings?.notifyParentsOnFees !== false) {

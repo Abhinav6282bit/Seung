@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, IndianRupee, Download, Send, PlayCircle, Table2, Receipt, BellRing, MessageCircle, CheckCircle2, Search } from 'lucide-react';
+import { Plus, IndianRupee, Download, Send, PlayCircle, Table2, Receipt, BellRing, MessageCircle, CheckCircle2, Search, Copy } from 'lucide-react';
 import { api, downloadBlob, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -97,6 +97,13 @@ function buildFeeWhatsAppUrl(student, feeMonthLabel) {
   return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
 }
 
+const DEFAULT_BULK_TEMPLATE =
+  `Dear Parent,\n\nThis is a friendly reminder from SEUNG Taekwondo Academy regarding the monthly training fee.\n\n` +
+  `Student Name: [Student Name]\n` +
+  `Fee Month: [Month]\n` +
+  `Amount Due: ₹[Amount]\n\n` +
+  `Kindly complete the payment at your convenience.\n\nThank you,\nSEUNG Taekwondo Academy.`;
+
 export function FeeRemindersPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -106,6 +113,10 @@ export function FeeRemindersPage() {
   const [loading, setLoading] = useState(true);
   const [sendingId, setSendingId] = useState(null);
   const [sendingAll, setSendingAll] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkTargets, setBulkTargets] = useState([]);
+  const [bulkMsg, setBulkMsg] = useState(DEFAULT_BULK_TEMPLATE);
   const [data, setData] = useState({ feeMonthLabel: '', totalActive: 0, unpaidCount: 0, paidCount: 0, totalPendingAmount: 0, students: [] });
   const [logs, setLogs] = useState([]);
   const [customStudent, setCustomStudent] = useState(null);
@@ -120,6 +131,7 @@ export function FeeRemindersPage() {
       ]);
       setData(u.data?.data || { feeMonthLabel: targetMonth, totalActive: 0, unpaidCount: 0, paidCount: 0, totalPendingAmount: 0, students: [] });
       setLogs(l.data?.data || []);
+      setSelectedIds([]);
     } catch (e) {
       toast.error(getErrorMessage(e));
     } finally {
@@ -139,6 +151,15 @@ export function FeeRemindersPage() {
     );
   });
 
+  const allFilteredSelected = filteredStudents.length > 0 && filteredStudents.every((s) => selectedIds.includes(s.studentId));
+  const toggleSelect = (sid) => {
+    setSelectedIds((prev) => (prev.includes(sid) ? prev.filter((id) => id !== sid) : [...prev, sid]));
+  };
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) setSelectedIds([]);
+    else setSelectedIds(filteredStudents.map((s) => s.studentId));
+  };
+
   const openCustomAlert = (student) => {
     setCustomStudent(student);
     setCustomMsg(
@@ -148,6 +169,13 @@ export function FeeRemindersPage() {
       `Amount Due: ₹${student.amountDue}\n\n` +
       `Kindly complete the payment at your convenience.\n\nThank you,\nSEUNG Taekwondo Academy.`
     );
+  };
+
+  const openBulkAlert = (targets) => {
+    if (!targets.length) return toast.info('Select at least one unpaid student.');
+    setBulkTargets(targets);
+    setBulkMsg(DEFAULT_BULK_TEMPLATE);
+    setBulkOpen(true);
   };
 
   const sendSingleAlert = async (student, overrideMsg = null) => {
@@ -167,24 +195,45 @@ export function FeeRemindersPage() {
     }
   };
 
-  const sendAlertAll = async () => {
-    const targets = data.students || [];
-    if (!targets.length) return toast.info('Every student has paid for this month!');
-    if (!window.confirm(`Send an in-app fee alert to all ${targets.length} unpaid student(s) for ${data.feeMonthLabel || feeMonth}?`)) return;
+  const sendBulkAlert = async (e) => {
+    e.preventDefault();
+    if (!bulkTargets.length) return;
     setSendingAll(true);
     try {
       await api.post('/reminders/send', {
-        studentIds: targets.map((s) => s.studentId),
+        studentIds: bulkTargets.map((s) => s.studentId),
         feeMonth,
         channels: ['in_app'],
         reminderType: 'manual',
+        customMessage: bulkMsg,
       });
-      toast.success(`Fee alerts sent to ${targets.length} unpaid student(s)!`);
+      toast.success(`Fee alerts sent to all ${bulkTargets.length} student(s)!`);
+      setBulkOpen(false);
       await load(feeMonth);
-    } catch (e) {
-      toast.error(getErrorMessage(e));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     } finally {
       setSendingAll(false);
+    }
+  };
+
+  const copyUnpaidList = async () => {
+    const targets = selectedIds.length > 0
+      ? data.students.filter((s) => selectedIds.includes(s.studentId))
+      : data.students;
+    if (!targets.length) return toast.info('No unpaid students to copy.');
+    const lines = [
+      `SEUNG Taekwondo Academy — Pending Fees (${data.feeMonthLabel || feeMonth})`,
+      '',
+      ...targets.map((s) => `#${s.serialNumber} ${s.fullName} — ₹${s.amountDue}${s.phone ? ` (${s.phone})` : ''}`),
+      '',
+      'Kindly complete the monthly training fee payment at your convenience. Thank you!',
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      toast.success(`Copied ${targets.length} unpaid student(s) for WhatsApp group / broadcast!`);
+    } catch {
+      toast.error('Could not copy to clipboard.');
     }
   };
 
@@ -192,7 +241,7 @@ export function FeeRemindersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Fee Alerts"
-        description="See which students have not paid this month and send instant fee alerts (in-app & WhatsApp)."
+        description="Send personalized fee alerts to all unpaid students together (or individually via in-app & WhatsApp)."
         actions={
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
@@ -212,12 +261,20 @@ export function FeeRemindersPage() {
             )}
             <button
               type="button"
+              disabled={data.unpaidCount === 0}
+              onClick={copyUnpaidList}
+              className="btn-secondary text-xs sm:text-sm"
+            >
+              <Copy className="h-4 w-4" /> Copy List
+            </button>
+            <button
+              type="button"
               disabled={sendingAll || data.unpaidCount === 0}
-              onClick={sendAlertAll}
+              onClick={() => openBulkAlert(data.students || [])}
               className="btn-primary text-xs sm:text-sm"
             >
               <BellRing className="h-4 w-4" />
-              {sendingAll ? 'Sending...' : `Alert All Unpaid (${data.unpaidCount})`}
+              {sendingAll ? 'Sending...' : `Send All (${data.unpaidCount})`}
             </button>
           </div>
         }
@@ -250,6 +307,29 @@ export function FeeRemindersPage() {
         </div>
       </div>
 
+      {filteredStudents.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-brand-surface px-3.5 py-2.5 text-xs font-semibold dark:border-neutral-800">
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={allFilteredSelected}
+              onChange={toggleSelectAll}
+              className="h-4 w-4 accent-brand-red"
+            />
+            <span>Select All ({filteredStudents.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openBulkAlert(data.students.filter((s) => selectedIds.includes(s.studentId)))}
+              className="btn-primary px-3 py-1.5 text-xs"
+            >
+              <Send className="h-3.5 w-3.5" /> Send to Selected ({selectedIds.length})
+            </button>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <LoadingState />
       ) : filteredStudents.length === 0 ? (
@@ -263,9 +343,19 @@ export function FeeRemindersPage() {
           {filteredStudents.map((s) => {
             const waUrl = buildFeeWhatsAppUrl(s, data.feeMonthLabel || feeMonth);
             const busy = sendingId === s.studentId;
+            const isSelected = selectedIds.includes(s.studentId);
             return (
-              <div key={s.studentId} className="card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div
+                key={s.studentId}
+                className={`card flex flex-col gap-3 p-3.5 transition sm:flex-row sm:items-center sm:justify-between sm:p-4 ${isSelected ? 'border-brand-red/60 ring-1 ring-brand-red/30' : ''}`}
+              >
                 <div className="flex min-w-0 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(s.studentId)}
+                    className="h-4 w-4 shrink-0 accent-brand-red"
+                  />
                   <span className="inline-flex h-8 min-w-[2.25rem] shrink-0 items-center justify-center rounded-lg bg-brand-black px-1.5 font-mono text-xs font-bold text-brand-gold">
                     #{s.serialNumber}
                   </span>
@@ -340,6 +430,35 @@ export function FeeRemindersPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        title={`Send Fee Alert to ${bulkTargets.length} Student(s)`}
+        size="sm"
+      >
+        <form onSubmit={sendBulkAlert} className="space-y-3">
+          <p className="text-xs text-neutral-500">
+            Sends an instant <strong>in-app notification</strong> to all <strong>{bulkTargets.length}</strong> selected unpaid student(s) for <strong>{data.feeMonthLabel || feeMonth}</strong>. Placeholders like <code className="font-mono">[Student Name]</code>, <code className="font-mono">[Month]</code>, and <code className="font-mono">[Amount]</code> fill in automatically for each student!
+          </p>
+          <textarea
+            rows={7}
+            required
+            className="input font-mono text-xs"
+            value={bulkMsg}
+            onChange={(e) => setBulkMsg(e.target.value)}
+          />
+          <p className="text-[11px] text-neutral-400">
+            Note: Automatic bulk WhatsApp blasting requires connecting a paid WhatsApp Business API. Use <strong>Copy List</strong> to paste all pending students into a WhatsApp group in 1 tap.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setBulkOpen(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={sendingAll} className="btn-primary">
+              <Send className="h-3.5 w-3.5" /> {sendingAll ? 'Sending...' : `Send to All (${bulkTargets.length})`}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={Boolean(customStudent)}
