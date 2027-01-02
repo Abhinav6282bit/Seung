@@ -287,9 +287,8 @@ export function PracticeProgressPage() {
               <label className="label">Fixture Making Method</label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { key: 'knockout', label: 'Knockout Bracket (Random Draw)' },
-                  { key: 'round_robin', label: 'Round Robin (All vs All)' },
-                  { key: 'manual', label: 'Manual Single Match (Red vs Blue)' },
+                  { key: 'manual', label: 'Manual (Red vs Blue)' },
+                  { key: 'knockout', label: 'Auto Draw (Knockout Bracket)' },
                 ].map((m) => (
                   <button
                     key={m.key}
