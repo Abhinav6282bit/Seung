@@ -256,7 +256,18 @@ export function StudentsPage() {
                 <div><label className="label">{editing ? 'New Password (optional reset)' : 'Login Password (min 8 chars)'}</label><input type="text" minLength={8} className="input" placeholder={editing ? 'Leave blank to keep current' : 'Leave blank to auto-generate'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
               )}
               <div><label className="label">Aadhaar Number (12 digits)</label><input className="input font-mono" maxLength={14} placeholder="1234 5678 9012" value={form.aadhaarNumber} onChange={(e) => setForm({ ...form, aadhaarNumber: e.target.value })} /></div>
-              <div><label className="label">Date of Birth</label><input type="date" className="input" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></div>
+              <div>
+                <label className="label">Date of Birth</label>
+                <input type="date" className="input" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
+                {(() => {
+                  const cat = getAgeCategory(form.dateOfBirth);
+                  return cat ? (
+                    <p className="mt-1 flex items-center gap-1.5 text-[11px] text-neutral-500">
+                      Auto Category: <span className={`badge ${cat.color}`}>{cat.label}</span> ({cat.age} yrs)
+                    </p>
+                  ) : null;
+                })()}
+              </div>
               <div>
                 <label className="label">Gender</label>
                 <select className="input" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>

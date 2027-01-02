@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ClipboardCheck, IndianRupee, Trophy, TrendingUp, Download } from 'lucide-react';
 import { api, downloadBlob } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { formatDate, formatINR } from '../../utils/formatters';
+import { formatDate, formatINR, getAgeCategory } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { EmptyState, LoadingState, PageHeader, StatCard, StatusBadge } from '../../components/common/CommonUI';
 
@@ -11,9 +11,10 @@ export function StudentDashboard() {
   useEffect(() => { api.get('/dashboard/student').then((r) => setData(r.data.data)).catch(() => {}); }, []);
   if (!data) return <LoadingState />;
   if (!data.student) return <EmptyState title="Student profile not linked" />;
+  const ageCat = getAgeCategory(data.student.personalDetails?.dateOfBirth);
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome, ${data.student.personalDetails?.fullName}`} description={`Attendance No: #${data.student.serialNumber ?? '—'} • ID: ${data.student.studentId}`} actions={<BeltBadge belt={data.student.currentBeltId} size="lg" />} />
+      <PageHeader title={`Welcome, ${data.student.personalDetails?.fullName}`} description={`Attendance No: #${data.student.serialNumber ?? '—'} • ID: ${data.student.studentId}${ageCat ? ` • ${ageCat.label} (${ageCat.age} yrs)` : ''}`} actions={<>{ageCat && <span className={`badge px-3 py-1 text-xs ${ageCat.color}`}>{ageCat.label}</span>}<BeltBadge belt={data.student.currentBeltId} size="lg" /></>} />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Attendance" value={`${data.attendance.percentage}%`} icon={ClipboardCheck} accent="emerald" />
         <StatCard label="Pending Fees" value={formatINR(data.fees.pendingAmount)} icon={IndianRupee} accent="red" />

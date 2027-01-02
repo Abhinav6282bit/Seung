@@ -4,7 +4,7 @@ import { ArrowLeft, ClipboardCheck, TrendingUp, Trophy, FileBadge2, UserPlus } f
 import { api, downloadBlob, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { formatDate, formatINR, maskAadhaar } from '../../utils/formatters';
+import { formatDate, formatINR, getAgeCategory, maskAadhaar } from '../../utils/formatters';
 import { BeltBadge } from '../../components/common/BeltBadge';
 import { ErrorState, LoadingState, Modal, PageHeader, StatCard, StatusBadge } from '../../components/common/CommonUI';
 
@@ -27,11 +27,12 @@ export function StudentDetailPage() {
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message={error} onRetry={load} />;
   const { student, attendanceSummary, attendanceRecords, beltHistory, practiceRecords, feeRecords, certificates, medals } = data;
+  const ageCat = getAgeCategory(student.personalDetails?.dateOfBirth);
 
   return (
     <div className="space-y-6">
       <Link to={backPath} className="inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-brand-red"><ArrowLeft className="h-4 w-4" /> Back to Students</Link>
-      <PageHeader title={student.personalDetails?.fullName} description={`Attendance / Serial No: #${student.serialNumber ?? '—'} • ID: ${student.studentId}`} actions={<><BeltBadge belt={student.currentBeltId} size="lg" /><StatusBadge status={student.status} />{isAdmin && <button onClick={() => setParentModal(true)} className="btn-secondary"><UserPlus className="h-4 w-4" /> Link Parent</button>}</>} />
+      <PageHeader title={student.personalDetails?.fullName} description={`Attendance / Serial No: #${student.serialNumber ?? '—'} • ID: ${student.studentId}${ageCat ? ` • ${ageCat.label} (${ageCat.age} yrs)` : ''}`} actions={<>{ageCat && <span className={`badge px-3 py-1 text-xs ${ageCat.color}`}>{ageCat.label}</span>}<BeltBadge belt={student.currentBeltId} size="lg" /><StatusBadge status={student.status} />{isAdmin && <button onClick={() => setParentModal(true)} className="btn-secondary"><UserPlus className="h-4 w-4" /> Link Parent</button>}</>} />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Attendance" value={`${attendanceSummary.percentage}%`} icon={ClipboardCheck} accent="emerald" />
         <StatCard label="Practice Logs" value={practiceRecords.length} icon={TrendingUp} accent="dark" />
