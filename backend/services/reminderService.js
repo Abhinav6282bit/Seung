@@ -40,8 +40,10 @@ export async function dispatchFeeReminder({ feeRecordId, channels = ['in_app'], 
   const title = reminderType === 'overdue' ? `Overdue Fee Reminder (${formatFeeMonthLabel(fee.feeMonth)})` : `Fee Reminder (${formatFeeMonthLabel(fee.feeMonth)})`;
   for (const r of recipients) {
     for (const channel of channels) {
+      // Skip non-portal guardian placeholder when sending in-app notifications
+      if (channel === 'in_app' && !r.userId) continue;
       let outcome = { status: 'not_configured', detail: '' };
-      if (channel === 'in_app') outcome = r.userId ? await createInAppNotification({ userId: r.userId, title, message, notificationType: 'fee_reminder', relatedId: fee._id }) : { status: 'failed', detail: 'No linked portal account.' };
+      if (channel === 'in_app') outcome = await createInAppNotification({ userId: r.userId, title, message, notificationType: 'fee_reminder', relatedId: fee._id });
       else if (channel === 'email') outcome = await sendEmailNotification({ to: r.email, subject: title, text: message });
       else if (channel === 'whatsapp') outcome = await sendWhatsAppMessage({ toPhone: r.phone, message });
       else if (channel === 'sms') outcome = await sendSmsMessage({ toPhone: r.phone, message });

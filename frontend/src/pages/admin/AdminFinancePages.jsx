@@ -319,6 +319,7 @@ export function FeeRemindersPage() {
               <thead>
                 <tr>
                   <th className="table-th">Student</th>
+                  <th className="table-th">Recipient</th>
                   <th className="table-th">Channel</th>
                   <th className="table-th">Status</th>
                   <th className="table-th">Date</th>
@@ -328,6 +329,7 @@ export function FeeRemindersPage() {
                 {logs.slice(0, 20).map((l) => (
                   <tr key={l._id}>
                     <td className="table-td font-semibold">{l.studentId?.personalDetails?.fullName || 'Student'}</td>
+                    <td className="table-td text-xs text-neutral-500">{l.recipient || 'Student'}</td>
                     <td className="table-td uppercase text-xs">{l.channel}</td>
                     <td className="table-td"><StatusBadge status={l.deliveryStatus} /></td>
                     <td className="table-td text-xs">{formatDate(l.createdAt)}</td>
