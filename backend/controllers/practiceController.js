@@ -118,6 +118,18 @@ export const createFixture = asyncHandler(async (req, res) => {
     if (!redStudentId || !blueStudentId || redStudentId === blueStudentId) {
       throw new AppError('Select two different students for Red and Blue corners.', 400, 'INVALID_MATCH');
     }
+    const targetDate = sessionDate ? new Date(sessionDate) : new Date();
+    const dayStart = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate()));
+    const dayEnd = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate(), 23, 59, 59, 999));
+    const dup = await SparringFixture.exists({
+      method: 'manual',
+      weightCategory,
+      sessionDate: { $gte: dayStart, $lte: dayEnd },
+      participantIds: { $all: [redStudentId, blueStudentId] },
+    });
+    if (dup) {
+      throw new AppError('A match between these two fighters already exists for this date and weight category.', 409, 'DUPLICATE_FIXTURE');
+    }
     const [red, blue] = await Promise.all([Student.findById(redStudentId), Student.findById(blueStudentId)]);
     if (!red || !blue) throw new AppError('Selected students not found.', 404, 'STUDENT_NOT_FOUND');
     usedParticipantIds = [red._id, blue._id];

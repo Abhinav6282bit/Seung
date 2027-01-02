@@ -245,13 +245,16 @@ export function TournamentBracket({ fixture, onSelectMatch }) {
   if (!layout) return null;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-300 bg-white p-4 text-black shadow-sm">
+    <div
+      className="overflow-x-auto rounded-xl border border-neutral-300 p-4 shadow-sm"
+      style={{ backgroundColor: '#FFFFFF', color: '#111111' }}
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-2">
         <div>
-          <p className="font-display text-sm font-bold uppercase tracking-wider text-black">
+          <p className="font-display text-sm font-bold uppercase tracking-wider" style={{ color: '#000000' }}>
             {fixture.title} &bull; {fixture.weightCategory}
           </p>
-          <p className="text-[11px] text-neutral-500">
+          <p className="text-[11px]" style={{ color: '#555555' }}>
             SEUNG Taekwondo Academy &bull; Tap any numbered match box to score &amp; advance the winner
           </p>
         </div>

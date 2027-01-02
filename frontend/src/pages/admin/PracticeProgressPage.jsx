@@ -77,6 +77,7 @@ export function PracticeProgressPage() {
   const [fixtures, setFixtures] = useState([]);
   const [fixtureView, setFixtureView] = useState('bracket');
   const [scoringTarget, setScoringTarget] = useState(null);
+  const [creating, setCreating] = useState(false);
   const [fixForm, setFixForm] = useState({
     title: 'Sparring Practice',
     sessionDate: todayIsoDate(),
@@ -138,7 +139,9 @@ export function PracticeProgressPage() {
 
   const handleCreateFixture = async (e) => {
     e.preventDefault();
+    if (creating) return;
     const weightCategory = fixForm.customWeight.trim() || fixForm.weightCategory;
+    setCreating(true);
     try {
       await api.post('/practice-progress/fixtures', {
         title: fixForm.title,
@@ -154,6 +157,8 @@ export function PracticeProgressPage() {
       loadAll();
     } catch (err) {
       toast.error(getErrorMessage(err));
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -335,8 +340,8 @@ export function PracticeProgressPage() {
               </div>
             )}
 
-            <button type="submit" className="btn-primary">
-              <Plus className="h-4 w-4" /> Generate Fixture & Scoreboard
+            <button type="submit" disabled={creating} className="btn-primary">
+              <Plus className="h-4 w-4" /> {creating ? 'Generating...' : 'Generate Fixture & Scoreboard'}
             </button>
           </form>
 
