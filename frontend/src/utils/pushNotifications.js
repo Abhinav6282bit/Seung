@@ -18,6 +18,13 @@ export function isPushSupported() {
   );
 }
 
+export const SOUND_OPTIONS = [
+  { id: 'chime', label: 'Chime' },
+  { id: 'bell', label: 'Bell' },
+  { id: 'pop', label: 'Pop' },
+  { id: 'gong', label: 'Gong' },
+];
+
 export function isSoundEnabled() {
   try {
     return localStorage.getItem('seung-notif-sound') !== '0';
@@ -32,32 +39,63 @@ export function setSoundEnabled(enabled) {
   } catch {}
 }
 
-export function playNotificationChime() {
-  if (!isSoundEnabled()) return;
+export function getSelectedSound() {
+  try {
+    const val = localStorage.getItem('seung-notif-sound-type');
+    return SOUND_OPTIONS.some((o) => o.id === val) ? val : 'chime';
+  } catch {
+    return 'chime';
+  }
+}
+
+export function setSelectedSound(soundId) {
+  try {
+    localStorage.setItem('seung-notif-sound-type', soundId);
+  } catch {}
+}
+
+export function playNotificationChime(overrideType = null, force = false) {
+  if (!force && !isSoundEnabled()) return;
+  const type = overrideType || getSelectedSound();
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
 
-    const tone = (freq, start, duration, gainPeak) => {
+    const tone = (freq, start, duration, gainPeak, wave = 'sine', endFreq = null) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = wave;
       osc.frequency.setValueAtTime(freq, start);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.018);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + duration + 0.02);
+      osc.stop(start + duration + 0.03);
     };
 
-    // Crisp Messenger-style two-note chime
-    tone(880, now, 0.18, 0.18);
-    tone(1174.66, now + 0.12, 0.28, 0.16);
-    setTimeout(() => { ctx.close().catch(() => {}); }, 600);
+    if (type === 'bell') {
+      tone(1046.5, now, 0.55, 0.22, 'triangle');
+      tone(2093, now, 0.35, 0.08, 'sine');
+      tone(1567.98, now, 0.4, 0.06, 'sine');
+    } else if (type === 'pop') {
+      tone(420, now, 0.08, 0.2, 'sine', 920);
+      tone(580, now + 0.09, 0.1, 0.2, 'sine', 1240);
+    } else if (type === 'gong') {
+      tone(196, now, 0.9, 0.26, 'triangle', 178);
+      tone(293.66, now, 0.75, 0.12, 'sine');
+      tone(587.33, now, 0.45, 0.06, 'sine');
+    } else {
+      // Crisp Messenger-style two-note chime
+      tone(880, now, 0.18, 0.18, 'sine');
+      tone(1174.66, now + 0.12, 0.28, 0.16, 'sine');
+    }
+
+    setTimeout(() => { ctx.close().catch(() => {}); }, 1050);
   } catch {}
 }
 

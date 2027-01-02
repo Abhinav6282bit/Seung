@@ -3,11 +3,14 @@ import { Bell, BellRing, Volume2, VolumeX, X, Send } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../services/api';
 import {
+  SOUND_OPTIONS,
   getExistingPushSubscription,
+  getSelectedSound,
   isPushSupported,
   isSoundEnabled,
   playNotificationChime,
   sendTestPush,
+  setSelectedSound,
   setSoundEnabled,
   subscribeToPush,
   unsubscribeFromPush,
@@ -79,6 +82,7 @@ export function PushSettingsCard() {
   const supported = isPushSupported();
   const [subscribed, setSubscribed] = useState(false);
   const [sound, setSound] = useState(() => isSoundEnabled());
+  const [soundType, setSoundType] = useState(() => getSelectedSound());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -144,19 +148,52 @@ export function PushSettingsCard() {
           On iPhone, install SEUNG TKD to your Home Screen first (Safari → Share → Add to Home Screen, iOS 16.4+), then open the installed app to enable lock-screen alerts.
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={togglePush} className={subscribed ? 'btn-secondary' : 'btn-primary'}>
-            <Bell className="h-4 w-4" />
-            {busy ? 'Please wait...' : subscribed ? 'Turn Off Pop-Up Alerts' : 'Enable Pop-Up Alerts'}
-          </button>
-          <button type="button" onClick={toggleSound} className="btn-secondary">
-            {sound ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4 text-neutral-400" />}
-            {sound ? 'Sound: ON' : 'Sound: OFF'}
-          </button>
-          {subscribed && (
-            <button type="button" disabled={busy} onClick={testAlert} className="btn-gold">
-              <Send className="h-4 w-4" /> Test Sound & Popup
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={togglePush} className={subscribed ? 'btn-secondary' : 'btn-primary'}>
+              <Bell className="h-4 w-4" />
+              {busy ? 'Please wait...' : subscribed ? 'Turn Off Pop-Up Alerts' : 'Enable Pop-Up Alerts'}
             </button>
+            <button type="button" onClick={toggleSound} className="btn-secondary">
+              {sound ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4 text-neutral-400" />}
+              {sound ? 'Sound: ON' : 'Sound: OFF'}
+            </button>
+            {subscribed && (
+              <button type="button" disabled={busy} onClick={testAlert} className="btn-gold">
+                <Send className="h-4 w-4" /> Test Sound & Popup
+              </button>
+            )}
+          </div>
+
+          {sound && (
+            <div className="space-y-2 rounded-xl border border-neutral-200 bg-brand-surface/50 p-3 dark:border-neutral-800">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                In-App Alert Sound (tap to preview & select)
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {SOUND_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSoundType(opt.id);
+                      setSelectedSound(opt.id);
+                      playNotificationChime(opt.id, true);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-95 ${
+                      soundType === opt.id
+                        ? 'border-brand-red bg-brand-red text-white shadow-sm'
+                        : 'border-neutral-300 bg-white text-neutral-700 hover:border-brand-red dark:border-neutral-700 dark:text-neutral-300'
+                    }`}
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> {opt.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-neutral-500">
+                Tip: When the app is <strong>closed</strong>, Android/iPhone plays your device's system notification sound — you can pick a custom ringtone for <strong>SEUNG TKD</strong> in your phone's <strong>App Notification Settings</strong>.
+              </p>
+            </div>
           )}
         </div>
       )}
