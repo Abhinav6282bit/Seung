@@ -51,7 +51,6 @@ export function FeesSheetPage({ embedded = false }) {
     if (!q) return sheet.rows || [];
     return (sheet.rows || []).filter((r) => (
       String(r.student?.fullName || '').toLowerCase().includes(q)
-      || String(r.student?.studentId || '').toLowerCase().includes(q)
       || `#${r.student?.serialNumber}`.includes(q)
       || String(r.student?.serialNumber) === q
     ));
@@ -135,7 +134,7 @@ export function FeesSheetPage({ embedded = false }) {
   };
 
   const exportCsv = () => {
-    const header = ['Att No', 'Student ID', 'Student Name', ...MONTHS.map((m) => `${m.label} ${year}`), 'Paid Months', 'Total Paid (INR)', 'Total Due (INR)'];
+    const header = ['Att No', 'Student Name', ...MONTHS.map((m) => `${m.label} ${year}`), 'Paid Months', 'Total Paid (INR)', 'Total Due (INR)'];
     const lines = filteredRows.map((r) => {
       const monthCols = MONTHS.map((m) => {
         const c = r.months?.[m.key];
@@ -146,7 +145,6 @@ export function FeesSheetPage({ embedded = false }) {
       });
       return [
         `#${r.student.serialNumber}`,
-        r.student.studentId || '',
         `"${String(r.student.fullName || '').replace(/"/g, '""')}"`,
         ...monthCols.map((v) => `"${v}"`),
         `${r.paidMonthsCount}/12`,

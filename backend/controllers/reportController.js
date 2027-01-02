@@ -16,7 +16,7 @@ export const generateReport = asyncHandler(async (req, res) => {
   const { type } = req.params, { format = 'json' } = req.query;
   if (type === 'students') {
     const rows = await Student.find().populate('currentBeltId', 'name').populate('batchId', 'batchName').lean();
-    return sendExport(res, { format, title: 'Student Directory', filenameBase: 'students-report', columns: [{ label: 'ID', key: 'studentId' }, { label: 'Name', accessor: (r) => r.personalDetails?.fullName }, { label: 'Belt', accessor: (r) => r.currentBeltId?.name || '—' }, { label: 'Batch', accessor: (r) => r.batchId?.batchName || '—' }, { label: 'Status', key: 'status' }], rows });
+    return sendExport(res, { format, title: 'Student Directory', filenameBase: 'students-report', columns: [{ label: 'Att No', accessor: (r) => (r.serialNumber ? `#${r.serialNumber}` : '—') }, { label: 'Name', accessor: (r) => r.personalDetails?.fullName }, { label: 'Belt', accessor: (r) => r.currentBeltId?.name || '—' }, { label: 'Batch', accessor: (r) => r.batchId?.batchName || '—' }, { label: 'Status', key: 'status' }], rows });
   }
   if (type === 'attendance') {
     const rows = await Attendance.find().populate('studentId', 'studentId personalDetails.fullName').populate('batchId', 'batchName').sort({ sessionDate: -1 }).lean();

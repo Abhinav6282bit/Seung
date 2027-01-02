@@ -208,7 +208,7 @@ export function ProfileSettingsPage() {
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold uppercase text-brand-black">{stu.personalDetails?.fullName || user?.name}</h2>
               <p className="font-mono text-xs font-bold text-brand-red">
-                Attendance No: #{stu.serialNumber ?? '—'} • ID: {stu.studentId}
+                Attendance No: #{stu.serialNumber ?? '—'}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {stu.currentBeltId && <BeltBadge belt={stu.currentBeltId} />}

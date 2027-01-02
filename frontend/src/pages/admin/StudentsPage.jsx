@@ -116,7 +116,7 @@ export function StudentsPage() {
   };
 
   const handleDelete = async (s) => {
-    if (!window.confirm(`Permanently delete student ${s.personalDetails?.fullName} (${s.studentId})?`)) return;
+    if (!window.confirm(`Permanently delete student ${s.personalDetails?.fullName}?`)) return;
     try { await api.delete(`/students/${s._id}`); toast.success('Student deleted.'); load(); } catch (e) { toast.error(getErrorMessage(e)); }
   };
 
@@ -125,7 +125,6 @@ export function StudentsPage() {
     const text = [
       `SEUNG TAEKWONDO ACADEMY — Student Details`,
       editing?.serialNumber ? `Attendance / Sl No: #${editing.serialNumber}` : '',
-      editing?.studentId ? `Student ID: ${editing.studentId}` : '',
       `Name: ${form.fullName}`,
       `Email: ${form.email}`,
       `Phone: ${form.phone || '—'}`,
@@ -156,7 +155,7 @@ export function StudentsPage() {
         actions={isAdmin && <button onClick={openCreate} className="btn-primary"><Plus className="h-4 w-4" /> Admit Student</button>}
       />
       <div className="card grid gap-3 sm:grid-cols-4">
-        <div className="relative sm:col-span-2"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-neutral-400" /><input className="input pl-9" placeholder="Search name, ID, email..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <div className="relative sm:col-span-2"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-neutral-400" /><input className="input pl-9" placeholder="Search name, email, phone..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <select className="input" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
           <option value="">All categories</option>
           {AGE_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
@@ -186,7 +185,7 @@ export function StudentsPage() {
                       <SmartAvatar src={resolveMediaUrl(s.personalDetails?.profilePhotoUrl)} name={s.personalDetails?.fullName || 'S'} className="h-9 w-9 rounded-full text-xs" />
                       <div>
                         <div className="font-semibold text-brand-black">{s.personalDetails?.fullName}</div>
-                        <div className="text-xs text-neutral-500 font-mono">{s.studentId} • {s.personalDetails?.email}</div>
+                        <div className="text-xs text-neutral-500">{s.personalDetails?.email}</div>
                       </div>
                     </div>
                   </td>
@@ -230,7 +229,7 @@ export function StudentsPage() {
         </div>
       )}
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit Student — ${editing.studentId}` : 'Admit New Student'} size="xl">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? `Edit Student${editing.serialNumber ? ` — #${editing.serialNumber}` : ''}` : 'Admit New Student'} size="xl">
         <form onSubmit={submit} className="space-y-5">
           {/* Photo */}
           <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl bg-brand-surface p-4">
@@ -336,7 +335,7 @@ export function StudentsPage() {
         {creds && (
           <div className="space-y-3 text-sm">
             <div className="rounded-xl bg-brand-surface p-4 font-mono text-xs">
-              <div>ID: {creds.student?.studentId}</div>
+              {creds.student?.serialNumber && <div>Att No: #{creds.student.serialNumber}</div>}
               <div>Email: {creds.credentials?.email}</div>
               <div>Password: {creds.credentials?.temporaryPassword}</div>
             </div>

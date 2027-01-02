@@ -16,7 +16,7 @@ export function streamFeeReceiptPdf(res, { payment, student, feeRecord, settings
     doc.fillColor('#101010').fontSize(12).font('Helvetica-Bold').text(`Receipt No: ${payment.receiptNumber || 'N/A'}`, 48, 130);
     doc.font('Helvetica').fontSize(10).text(`Date: ${new Date(payment.paymentDate).toLocaleDateString('en-IN')}`, 400, 130, { align: 'right' });
     let y = 175;
-    [['Student Name', student?.personalDetails?.fullName], ['Student ID', student?.studentId], ['Fee Month', feeRecord?.feeMonth], ['Payment Method', String(payment.paymentMethod || '').toUpperCase()], ['Transaction Ref', payment.transactionReference || payment.gatewayPaymentId || 'Cash']].forEach(([l, v]) => {
+    [['Student Name', student?.personalDetails?.fullName], ['Attendance No', student?.serialNumber ? `#${student.serialNumber}` : '—'], ['Fee Month', feeRecord?.feeMonth], ['Payment Method', String(payment.paymentMethod || '').toUpperCase()], ['Transaction Ref', payment.transactionReference || payment.gatewayPaymentId || 'Cash']].forEach(([l, v]) => {
       doc.fillColor('#6B7280').fontSize(10).text(l, 48, y); doc.fillColor('#101010').font('Helvetica-Bold').text(String(v || '—'), 210, y); doc.font('Helvetica'); y += 22;
     });
     doc.rect(48, y + 10, doc.page.width - 96, 80).fill('#F5F5F5');
@@ -60,7 +60,7 @@ export function streamTableReportPdf(res, { title, columns, rows, filename = 're
 }
 
 export function streamCompetitionRegistrationPdf(res, { competition, registration, student, settings }) {
-  const filename = `registration-${student?.studentId || 'student'}.pdf`;
+  const filename = `registration-${student?.serialNumber ? `att-${student.serialNumber}` : 'student'}.pdf`;
   pipePdf(res, filename, (doc) => {
     doc.rect(0, 0, doc.page.width, 96).fill('#101010');
     doc.fillColor('#D4AF37').fontSize(10).font('Helvetica-Bold').text('COMPETITION REGISTRATION FORM', 48, 24, { characterSpacing: 2 });
@@ -81,7 +81,6 @@ export function streamCompetitionRegistrationPdf(res, { competition, registratio
     let y = 172;
     const rows = [
       ['Attendance / Sl No', student?.serialNumber ? `#${student.serialNumber}` : '—'],
-      ['Student ID', student?.studentId || '—'],
       ['Student Name', p.fullName || '—'],
       ['Date of Birth', p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString('en-IN') : '—'],
       ['Gender', p.gender || '—'],

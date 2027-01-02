@@ -185,7 +185,7 @@ export function CompetitionsPage() {
                             <td className="table-td text-right">
                               <div className="inline-flex items-center gap-1">
                                 <button
-                                  onClick={() => downloadBlob(`/competitions/${c._id}/registrations/${r._id}/pdf`, `reg-${r.studentId?.studentId || r._id}.pdf`).catch((e) => toast.error(getErrorMessage(e)))}
+                                  onClick={() => downloadBlob(`/competitions/${c._id}/registrations/${r._id}/pdf`, `reg-${r.studentId?.serialNumber || r._id}.pdf`).catch((e) => toast.error(getErrorMessage(e)))}
                                   className="btn-gold px-2 py-1 text-xs"
                                   title="Print Registration Form PDF"
                                 >

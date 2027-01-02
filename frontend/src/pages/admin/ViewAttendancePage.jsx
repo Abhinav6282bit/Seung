@@ -57,7 +57,6 @@ export function ViewAttendancePage() {
     if (!q) return rows;
     return rows.filter((r) => (
       String(r.fullName || '').toLowerCase().includes(q)
-      || String(r.studentId || '').toLowerCase().includes(q)
       || `#${r.serialNumber}`.includes(q)
       || String(r.serialNumber) === q
     ));
@@ -81,10 +80,9 @@ export function ViewAttendancePage() {
   };
 
   const exportCsv = () => {
-    const header = ['Att No', 'Student ID', 'Student Name', 'Belt', 'Present Classes', 'Absent Classes', 'Total Classes', 'Attendance %'];
+    const header = ['Att No', 'Student Name', 'Belt', 'Present Classes', 'Absent Classes', 'Total Classes', 'Attendance %'];
     const lines = filteredRows.map((r) => [
       `#${r.serialNumber}`,
-      r.studentId || '',
       `"${String(r.fullName || '').replace(/"/g, '""')}"`,
       r.currentBelt?.name || '',
       r.presentClasses,
@@ -132,7 +130,7 @@ export function ViewAttendancePage() {
             <input
               type="text"
               className="input pl-9 py-2 text-sm"
-              placeholder="Name, ID, or #Att No..."
+              placeholder="Name or #Att No..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -265,7 +263,6 @@ export function ViewAttendancePage() {
                       </td>
                       <td className="table-td">
                         <div className="font-semibold">{r.fullName}</div>
-                        <div className="text-[11px] text-neutral-500">{r.studentId}</div>
                       </td>
                       <td className="table-td"><BeltBadge belt={r.currentBelt} /></td>
                       <td className="table-td text-center font-semibold text-emerald-700 dark:text-emerald-400">{r.presentClasses}</td>

@@ -14,7 +14,7 @@ export function StudentDashboard() {
   const ageCat = getAgeCategory(data.student.personalDetails?.dateOfBirth);
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome, ${data.student.personalDetails?.fullName}`} description={`Attendance No: #${data.student.serialNumber ?? '—'} • ID: ${data.student.studentId}${ageCat ? ` • ${ageCat.label} (${ageCat.age} yrs)` : ''}`} actions={<>{ageCat && <span className={`badge px-3 py-1 text-xs ${ageCat.color}`}>{ageCat.label}</span>}<BeltBadge belt={data.student.currentBeltId} size="lg" /></>} />
+      <PageHeader title={`Welcome, ${data.student.personalDetails?.fullName}`} description={`Attendance No: #${data.student.serialNumber ?? '—'}${ageCat ? ` • ${ageCat.label} (${ageCat.age} yrs)` : ''}`} actions={<>{ageCat && <span className={`badge px-3 py-1 text-xs ${ageCat.color}`}>{ageCat.label}</span>}<BeltBadge belt={data.student.currentBeltId} size="lg" /></>} />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label="Attendance" value={`${data.attendance.percentage}%`} icon={ClipboardCheck} accent="emerald" />
         <StatCard label="Pending Fees" value={formatINR(data.fees.pendingAmount)} icon={IndianRupee} accent="red" />
