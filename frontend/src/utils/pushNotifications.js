@@ -19,6 +19,7 @@ export function isPushSupported() {
 }
 
 export const SOUND_OPTIONS = [
+  { id: 'system', label: 'System Default' },
   { id: 'chime', label: 'Chime' },
   { id: 'bell', label: 'Bell' },
   { id: 'pop', label: 'Pop' },
@@ -42,9 +43,9 @@ export function setSoundEnabled(enabled) {
 export function getSelectedSound() {
   try {
     const val = localStorage.getItem('seung-notif-sound-type');
-    return SOUND_OPTIONS.some((o) => o.id === val) ? val : 'chime';
+    return SOUND_OPTIONS.some((o) => o.id === val) ? val : 'system';
   } catch {
-    return 'chime';
+    return 'system';
   }
 }
 
@@ -57,6 +58,8 @@ export function setSelectedSound(soundId) {
 export function playNotificationChime(overrideType = null, force = false) {
   if (!force && !isSoundEnabled()) return;
   const type = overrideType || getSelectedSound();
+  // When using System Default, let the phone/OS notification play the native sound (no synthetic Web Audio tone)
+  if (type === 'system') return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;

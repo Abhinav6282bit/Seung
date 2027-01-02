@@ -174,9 +174,9 @@ export function PushSettingsCard() {
           {sound && (
             <div className="space-y-2 rounded-xl border border-neutral-200 bg-brand-surface/50 p-3 dark:border-neutral-800">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                In-App Alert Sound (tap to preview & select)
+                Notification Sound
               </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {SOUND_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -184,20 +184,21 @@ export function PushSettingsCard() {
                     onClick={() => {
                       setSoundType(opt.id);
                       setSelectedSound(opt.id);
-                      playNotificationChime(opt.id, true);
+                      if (opt.id !== 'system') playNotificationChime(opt.id, true);
                     }}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-95 ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition active:scale-95 ${
                       soundType === opt.id
                         ? 'border-brand-red bg-brand-red text-white shadow-sm'
                         : 'border-neutral-300 bg-white text-neutral-700 hover:border-brand-red dark:border-neutral-700 dark:text-neutral-300'
                     }`}
                   >
-                    <Volume2 className="h-3.5 w-3.5" /> {opt.label}
+                    <Volume2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{opt.label}</span>
                   </button>
                 ))}
               </div>
               <p className="text-[11px] text-neutral-500">
-                Tip: When the app is <strong>closed</strong>, Android/iPhone plays your device's system notification sound — you can pick a custom ringtone for <strong>SEUNG TKD</strong> in your phone's <strong>App Notification Settings</strong>.
+                <strong>System Default</strong> uses your phone or computer's built-in notification sound for alerts (no extra app tone).
               </p>
             </div>
           )}
