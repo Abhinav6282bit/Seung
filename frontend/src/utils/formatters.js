@@ -84,6 +84,7 @@ export const STATUS_COLORS = {
   partial: 'bg-amber-100 text-amber-800',
   pending: 'bg-neutral-100 text-neutral-700',
   overdue: 'bg-red-100 text-red-800',
+  unpaid: 'bg-red-100 text-red-800',
   waived: 'bg-blue-100 text-blue-800',
   passed: 'bg-emerald-100 text-emerald-800',
   failed: 'bg-red-100 text-red-800',

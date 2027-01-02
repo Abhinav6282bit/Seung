@@ -34,6 +34,7 @@ const NAV_BY_ROLE = {
     { to: '/instructor/practice', label: 'Practice Progress', icon: TrendingUp },
     { to: '/instructor/workout-plans', label: 'Daily Workout Plan', icon: Dumbbell },
     { to: '/instructor/fees', label: 'Fees', icon: IndianRupee },
+    { to: '/instructor/reminders', label: 'Fee Alerts', icon: BellRing },
     { to: '/instructor/examinations', label: 'Belt Exams', icon: Award },
     { to: '/instructor/profile', label: 'My Profile', icon: UserCircle },
   ],

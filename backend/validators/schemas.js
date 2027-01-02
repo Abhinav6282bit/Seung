@@ -97,6 +97,8 @@ export const recordPaymentSchema = z.object({
 });
 export const sendReminderSchema = z.object({
   feeRecordId: z.string().optional(), feeRecordIds: z.array(z.string()).optional(),
+  studentId: z.string().optional(), studentIds: z.array(z.string()).optional(),
+  feeMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
   channels: z.array(z.enum(['in_app', 'email', 'whatsapp', 'sms'])).min(1).default(['in_app']),
   reminderType: z.enum(['upcoming', 'due', 'overdue', 'manual']).optional().default('manual'), customMessage: z.string().optional().nullable(),
 });

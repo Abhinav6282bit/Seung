@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, IndianRupee, Download, Send, PlayCircle, Table2, Receipt } from 'lucide-react';
+import { Plus, IndianRupee, Download, Send, PlayCircle, Table2, Receipt, BellRing, MessageCircle, CheckCircle2, Search } from 'lucide-react';
 import { api, downloadBlob, getErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import { currentMonthKey, formatDate, formatINR, todayIsoDate } from '../../utils/formatters';
 import { EmptyState, LoadingState, Modal, PageHeader, StatCard, StatusBadge } from '../../components/common/CommonUI';
 import { FeesSheetPage } from './FeesSheetPage';
@@ -83,27 +84,294 @@ export function FeesPaymentsPage() {
   );
 }
 
+function buildFeeWhatsAppUrl(student, feeMonthLabel) {
+  const digits = String(student.phone || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const intl = digits.length === 10 ? `91${digits}` : digits;
+  const message =
+    `Dear Parent,\n\nThis is a friendly reminder from SEUNG Taekwondo Academy regarding the monthly training fee.\n\n` +
+    `Student Name: ${student.fullName}\n` +
+    `Fee Month: ${feeMonthLabel}\n` +
+    `Amount Due: ₹${student.amountDue}\n\n` +
+    `Kindly complete the payment at your convenience.\n\nThank you,\nSEUNG Taekwondo Academy.`;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
+}
+
 export function FeeRemindersPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const toast = useToast();
-  const [channelStatus, setChannelStatus] = useState({}); const [fees, setFees] = useState([]); const [logs, setLogs] = useState([]);
-  const [fid, setFid] = useState(''); const [msg, setMsg] = useState('');
-  const load = async () => {
-    const [s, f, l] = await Promise.all([api.get('/reminders/status'), api.get('/fees'), api.get('/reminders')]);
-    setChannelStatus(s.data.data?.channels || {}); const unpaid = (f.data.data || []).filter((x) => x.amountDue > 0);
-    setFees(unpaid); if (unpaid[0] && !fid) setFid(unpaid[0]._id); setLogs(l.data.data || []);
+  const [feeMonth, setFeeMonth] = useState(currentMonthKey());
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sendingId, setSendingId] = useState(null);
+  const [sendingAll, setSendingAll] = useState(false);
+  const [data, setData] = useState({ feeMonthLabel: '', totalActive: 0, unpaidCount: 0, paidCount: 0, totalPendingAmount: 0, students: [] });
+  const [logs, setLogs] = useState([]);
+  const [customStudent, setCustomStudent] = useState(null);
+  const [customMsg, setCustomMsg] = useState('');
+
+  const load = async (targetMonth = feeMonth) => {
+    setLoading(true);
+    try {
+      const [u, l] = await Promise.all([
+        api.get('/reminders/unpaid', { params: { feeMonth: targetMonth } }),
+        api.get('/reminders'),
+      ]);
+      setData(u.data?.data || { feeMonthLabel: targetMonth, totalActive: 0, unpaidCount: 0, paidCount: 0, totalPendingAmount: 0, students: [] });
+      setLogs(l.data?.data || []);
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
   };
-  useEffect(() => { load().catch(() => {}); }, []);
-  useEffect(() => { if (fid) api.post('/reminders/preview', { feeRecordId: fid }).then((r) => setMsg(r.data.data?.preview || '')).catch(() => {}); }, [fid]);
+
+  useEffect(() => { load(feeMonth); }, [feeMonth]);
+
+  const filteredStudents = (data.students || []).filter((s) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(s.fullName || '').toLowerCase().includes(q)
+      || String(s.studentCode || '').toLowerCase().includes(q)
+      || `#${s.serialNumber}`.includes(q)
+    );
+  });
+
+  const openCustomAlert = (student) => {
+    setCustomStudent(student);
+    setCustomMsg(
+      `Dear Parent,\n\nThis is a friendly reminder from SEUNG Taekwondo Academy regarding the monthly training fee.\n\n` +
+      `Student Name: ${student.fullName}\n` +
+      `Fee Month: ${student.feeMonthLabel}\n` +
+      `Amount Due: ₹${student.amountDue}\n\n` +
+      `Kindly complete the payment at your convenience.\n\nThank you,\nSEUNG Taekwondo Academy.`
+    );
+  };
+
+  const sendSingleAlert = async (student, overrideMsg = null) => {
+    setSendingId(student.studentId);
+    try {
+      const payload = student.feeRecordId
+        ? { feeRecordId: student.feeRecordId, channels: ['in_app'], reminderType: 'manual', customMessage: overrideMsg }
+        : { studentId: student.studentId, feeMonth, channels: ['in_app'], reminderType: 'manual', customMessage: overrideMsg };
+      await api.post('/reminders/send', payload);
+      toast.success(`Fee alert sent to ${student.fullName}!`);
+      setCustomStudent(null);
+      await load(feeMonth);
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const sendAlertAll = async () => {
+    const targets = data.students || [];
+    if (!targets.length) return toast.info('Every student has paid for this month!');
+    if (!window.confirm(`Send an in-app fee alert to all ${targets.length} unpaid student(s) for ${data.feeMonthLabel || feeMonth}?`)) return;
+    setSendingAll(true);
+    try {
+      await api.post('/reminders/send', {
+        studentIds: targets.map((s) => s.studentId),
+        feeMonth,
+        channels: ['in_app'],
+        reminderType: 'manual',
+      });
+      toast.success(`Fee alerts sent to ${targets.length} unpaid student(s)!`);
+      await load(feeMonth);
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSendingAll(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Fee Alert System" actions={<button onClick={async () => { const r = await api.post('/reminders/run-scheduled'); toast.success(r.data.message); load(); }} className="btn-dark"><PlayCircle className="h-4 w-4" /> Run Scheduled Check</button>} />
-      <div className="grid gap-3 sm:grid-cols-4">{['in_app', 'email', 'whatsapp', 'sms'].map((ch) => <div key={ch} className="card flex justify-between py-3"><span className="text-xs font-bold uppercase">{ch}</span><span className={`badge ${channelStatus[ch] ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-200 text-neutral-600'}`}>{channelStatus[ch] ? 'Connected' : 'Not configured'}</span></div>)}</div>
-      <form onSubmit={async (e) => { e.preventDefault(); await api.post('/reminders/send', { feeRecordId: fid, channels: ['in_app'], customMessage: msg }); toast.success('In-app reminder sent.'); load(); }} className="card space-y-3">
-        <select value={fid} onChange={(e) => setFid(e.target.value)} className="input"><option value="">Select unpaid invoice...</option>{fees.map((f) => <option key={f._id} value={f._id}>{f.studentId?.personalDetails?.fullName} — {f.feeMonth} ({formatINR(f.amountDue)})</option>)}</select>
-        <textarea rows={5} className="input font-mono text-xs" value={msg} onChange={(e) => setMsg(e.target.value)} />
-        <button type="submit" disabled={!fid} className="btn-primary"><Send className="h-4 w-4" /> Send Reminder</button>
-      </form>
-      <div className="table-wrap"><table className="w-full"><thead><tr><th className="table-th">Student</th><th className="table-th">Channel</th><th className="table-th">Status</th><th className="table-th">Date</th></tr></thead><tbody>{logs.map((l) => <tr key={l._id}><td className="table-td font-semibold">{l.studentId?.personalDetails?.fullName}</td><td className="table-td uppercase text-xs">{l.channel}</td><td className="table-td"><StatusBadge status={l.deliveryStatus} /></td><td className="table-td text-xs">{formatDate(l.createdAt)}</td></tr>)}</tbody></table></div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Fee Alerts"
+        description="See which students have not paid this month and send instant fee alerts (in-app & WhatsApp)."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const r = await api.post('/reminders/run-scheduled');
+                    toast.success(r.data.message);
+                    load(feeMonth);
+                  } catch (e) { toast.error(getErrorMessage(e)); }
+                }}
+                className="btn-secondary text-xs sm:text-sm"
+              >
+                <PlayCircle className="h-4 w-4" /> Auto Check
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={sendingAll || data.unpaidCount === 0}
+              onClick={sendAlertAll}
+              className="btn-primary text-xs sm:text-sm"
+            >
+              <BellRing className="h-4 w-4" />
+              {sendingAll ? 'Sending...' : `Alert All Unpaid (${data.unpaidCount})`}
+            </button>
+          </div>
+        }
+      />
+
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="card p-3 sm:p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Unpaid</p>
+          <p className="mt-0.5 font-display text-xl font-bold text-brand-red sm:text-2xl">{data.unpaidCount}</p>
+        </div>
+        <div className="card p-3 sm:p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Paid</p>
+          <p className="mt-0.5 font-display text-xl font-bold text-emerald-600 dark:text-emerald-400 sm:text-2xl">{data.paidCount}</p>
+        </div>
+        <div className="card p-3 sm:p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Pending ₹</p>
+          <p className="mt-0.5 font-display text-lg font-bold text-brand-black sm:text-2xl">{formatINR(data.totalPendingAmount)}</p>
+        </div>
+      </div>
+
+      <div className="card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-end sm:p-5">
+        <div>
+          <label className="label mb-1">Fee Month</label>
+          <input type="month" className="input w-full sm:w-48" value={feeMonth} onChange={(e) => setFeeMonth(e.target.value)} />
+        </div>
+        <div className="relative flex-1">
+          <label className="label mb-1">Search Unpaid Student</label>
+          <Search className="pointer-events-none absolute left-3 top-[34px] h-4 w-4 text-neutral-400" />
+          <input type="text" className="input pl-9" placeholder="Name, ID, or #Att No..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+      </div>
+
+      {loading ? (
+        <LoadingState />
+      ) : filteredStudents.length === 0 ? (
+        <EmptyState
+          icon={CheckCircle2}
+          title={data.unpaidCount === 0 ? `All students paid for ${data.feeMonthLabel || feeMonth}!` : 'No matching unpaid students'}
+          description="Great job! You can pick another month above to check previous or upcoming fees."
+        />
+      ) : (
+        <div className="space-y-2.5">
+          {filteredStudents.map((s) => {
+            const waUrl = buildFeeWhatsAppUrl(s, data.feeMonthLabel || feeMonth);
+            const busy = sendingId === s.studentId;
+            return (
+              <div key={s.studentId} className="card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="inline-flex h-8 min-w-[2.25rem] shrink-0 items-center justify-center rounded-lg bg-brand-black px-1.5 font-mono text-xs font-bold text-brand-gold">
+                    #{s.serialNumber}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-bold text-brand-black">{s.fullName}</p>
+                      <StatusBadge status={s.paymentStatus} />
+                    </div>
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                      Due: <strong className="text-brand-red">{formatINR(s.amountDue)}</strong>
+                      {s.lastAlertAt && <span className="ml-2">&bull; Last alert: {formatDate(s.lastAlertAt)}</span>}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => openCustomAlert(s)}
+                    className="btn-primary px-3 py-2 text-xs"
+                  >
+                    <Send className="h-3.5 w-3.5" /> {busy ? 'Sending...' : 'Send Alert'}
+                  </button>
+                  {waUrl ? (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition active:scale-95 hover:bg-emerald-700"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center justify-center rounded-xl border border-neutral-300 px-3 py-2 text-xs text-neutral-400 dark:border-neutral-700">
+                      No phone
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {logs.length > 0 && (
+        <div className="space-y-2.5">
+          <h3 className="font-display text-lg font-bold uppercase">Recent Alert History</h3>
+          <div className="table-wrap">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className="table-th">Student</th>
+                  <th className="table-th">Channel</th>
+                  <th className="table-th">Status</th>
+                  <th className="table-th">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.slice(0, 20).map((l) => (
+                  <tr key={l._id}>
+                    <td className="table-td font-semibold">{l.studentId?.personalDetails?.fullName || 'Student'}</td>
+                    <td className="table-td uppercase text-xs">{l.channel}</td>
+                    <td className="table-td"><StatusBadge status={l.deliveryStatus} /></td>
+                    <td className="table-td text-xs">{formatDate(l.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <Modal
+        open={Boolean(customStudent)}
+        onClose={() => setCustomStudent(null)}
+        title={customStudent ? `Send Fee Alert — ${customStudent.fullName}` : 'Send Fee Alert'}
+        size="sm"
+      >
+        {customStudent && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendSingleAlert(customStudent, customMsg);
+            }}
+            className="space-y-3"
+          >
+            <p className="text-xs text-neutral-500">
+              This sends an instant in-app alert directly to <strong>{customStudent.fullName}</strong> (and linked parents, if any) for <strong>{customStudent.feeMonthLabel}</strong> — Due: <strong className="text-brand-red">{formatINR(customStudent.amountDue)}</strong>.
+            </p>
+            <textarea
+              rows={7}
+              required
+              className="input font-mono text-xs"
+              value={customMsg}
+              onChange={(e) => setCustomMsg(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setCustomStudent(null)} className="btn-secondary">Cancel</button>
+              <button type="submit" disabled={sendingId === customStudent.studentId} className="btn-primary">
+                <Send className="h-3.5 w-3.5" /> {sendingId === customStudent.studentId ? 'Sending...' : 'Send In-App Alert'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

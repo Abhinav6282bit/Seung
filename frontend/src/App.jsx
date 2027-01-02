@@ -78,6 +78,7 @@ export function App() {
                   <Route path="practice" element={<PracticeProgressPage />} />
                   <Route path="workout-plans" element={<DailyWorkoutPlansPage />} />
                   <Route path="fees" element={<FeesSheetPage />} />
+                  <Route path="reminders" element={<FeeRemindersPage />} />
                   <Route path="examinations" element={<BeltsAndExamsPage />} />
                   <Route path="profile" element={<ProfileSettingsPage />} />
                 </Route>
